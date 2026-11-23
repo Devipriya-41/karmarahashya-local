@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { Header } from "@/components/header";
+import { ThemeProvider } from "@/shared/providers/theme-provider";
+import { ActiveSectionProvider } from "@/shared/providers/active-section-provider";
+import { TooltipProvider } from "@/shared/ui/tooltip";
+import { Header } from "@/shared/layout/header";
+import { SiteFooter } from "@/shared/layout/site-footer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,10 +41,13 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <TooltipProvider>
-            <Header />
-            <main className="flex-1">{children}</main>
-          </TooltipProvider>
+          <ActiveSectionProvider>
+            <TooltipProvider>
+              <Header />
+              <main className="flex-1">{children}</main>
+              <SiteFooter />
+            </TooltipProvider>
+          </ActiveSectionProvider>
         </ThemeProvider>
       </body>
     </html>

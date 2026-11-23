@@ -24,26 +24,29 @@ A modern, production-grade boilerplate for building **Retrieval-Augmented Genera
 karmarahasya/
 ├── drizzle/                    # Generated SQL migration files
 ├── src/
-│   ├── app/
-│   │   ├── api/
-│   │   │   ├── chat/           # RAG conversational endpoint
-│   │   │   ├── documents/      # Ingestion & document library API
-│   │   │   │   └── [id]/       # Document deletion endpoint
-│   │   │   ├── health/         # System & database health probe
-│   │   │   ├── search/         # Pure semantic vector search tester API
-│   │   │   └── seed/           # Sample knowledge base seeding endpoint
-│   │   ├── globals.css         # Tailwind CSS v4 & Shadcn base-nova variables
-│   │   ├── layout.tsx          # Root layout with ThemeProvider & Header
-│   │   └── page.tsx            # Main tabbed dashboard & interactive playground
-│   ├── components/
-│   │   ├── ui/                 # Shadcn UI primitives (button, card, dialog, etc.)
-│   │   ├── architecture-guide.tsx # System architecture & command cheat sheet
-│   │   ├── document-manager.tsx   # Document ingestion form & library
-│   │   ├── header.tsx          # Glassmorphism navbar with live DB status
-│   │   ├── rag-chat.tsx        # Interactive RAG chat with source citations
-│   │   ├── theme-provider.tsx  # Next-themes dark/light provider
-│   │   ├── theme-toggle.tsx    # Sun/Moon theme switcher
-│   │   └── vector-search-tester.tsx # Standalone vector distance tester
+│   ├── app/                    # Next.js routes and API route handlers
+│   │   ├── api/                # Chat, documents, health, search, and seed APIs
+│   │   ├── tools/
+│   │   │   ├── dosha/page.tsx  # Existing Doṣa Analysis route
+│   │   │   ├── graha-positions/page.tsx # Sample Rāśi Cakra positions route
+│   │   │   ├── jataka/page.tsx # Existing Jātaka route
+│   │   │   └── nakshatra/page.tsx # Nakṣatra Finder form route
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   └── page.tsx            # Route entry that renders the Home feature
+│   ├── features/
+│   │   ├── birth-chart/
+│   │   │   ├── components/     # Jātaka, Doṣa, Graha Positions, Nakṣatra UI
+│   │   │   └── data/           # Location data and illustrative sample positions
+│   │   └── home/
+│   │       ├── components/     # Home navigation and RAG/dashboard widgets
+│   │       ├── sections/       # Hero, Sacred Window, Rāsi Phala, and content
+│   │       └── home-page.tsx   # Home page composition and section order
+│   ├── shared/
+│   │   ├── components/         # Shared controls
+│   │   ├── layout/             # Site header and footer
+│   │   ├── providers/          # App-wide providers
+│   │   └── ui/                 # Reusable UI primitives
 │   ├── db/
 │   │   ├── index.ts            # PostgreSQL connection pool & Drizzle client
 │   │   ├── schema.ts           # Drizzle schema (pgTable, vector(1536), HNSW index)
@@ -62,6 +65,8 @@ karmarahasya/
 ├── .env.example                # Template environment variables
 └── package.json
 ```
+
+Route files stay under `src/app` as required by the Next.js App Router. Feature-specific page UI and supporting code live under `src/features`, while cross-feature layout and UI primitives live under `src/shared`.
 
 ---
 
