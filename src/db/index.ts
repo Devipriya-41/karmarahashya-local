@@ -1,5 +1,9 @@
+import * as dotenv from "dotenv";
+dotenv.config({ path: ".env" });
+
 import { drizzle, NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { migrate } from "drizzle-orm/node-postgres/migrator";
 import * as schema from "./schema";
 
 const globalForDb = globalThis as unknown as {
@@ -9,7 +13,7 @@ const globalForDb = globalThis as unknown as {
 
 const connectionString =
   process.env.DATABASE_URL ||
-  "postgresql://postgres:postgres@localhost:5432/rag_db";
+  "postgres://postgres:12345@localhost:5432/karma-rahasya";
 
 export const pool =
   globalForDb.pool ??
@@ -32,6 +36,20 @@ export const db =
 
 if (process.env.NODE_ENV !== "production") {
   globalForDb.db = db;
+}
+
+/**
+ * Runs Drizzle migrations programmatically (matches Zopa RFP structure).
+ */
+export async function runMigrations() {
+  try {
+    console.log("Running migrations...");
+    await migrate(db, { migrationsFolder: "drizzle/migrations" });
+    console.log("Migrations completed successfully");
+  } catch (error) {
+    console.error("Error running migrations:", error);
+    throw error;
+  }
 }
 
 /**

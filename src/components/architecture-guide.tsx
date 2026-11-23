@@ -121,7 +121,7 @@ export function ArchitectureGuide() {
               4. Configure API Keys (Optional for local testing)
             </h4>
             <p className="text-muted-foreground mb-1.5">
-              In <code className="bg-muted px-1.5 py-0.5 rounded text-[11px]">.env.local</code>:
+              In <code className="bg-muted px-1.5 py-0.5 rounded text-[11px]">.env</code>:
             </p>
             <div className="bg-muted p-2.5 rounded-lg font-mono text-[11px] text-foreground space-y-0.5">
               <div>DATABASE_URL="postgresql://postgres:postgres@localhost:5432/rag_db"</div>

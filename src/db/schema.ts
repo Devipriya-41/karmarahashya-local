@@ -1,4 +1,4 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   pgTable,
   text,
@@ -8,12 +8,49 @@ import {
   jsonb,
   vector,
   index,
+  serial,
+  customType,
 } from "drizzle-orm/pg-core";
 
-/**
- * Documents Table
- * Stores primary ingested documents before and after chunking.
- */
+
+export const tsvector = customType<{ data: string }>({
+  dataType() {
+    return "tsvector";
+  },
+});
+
+
+export const books = pgTable("books", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  authority: text("authority"), // BPHS, Brihat Jataka, Phaladeepika, etc.
+  filename: text("filename").notNull().unique(),
+  pageCount: integer("page_count"),
+});
+
+
+export const chunks = pgTable(
+  "chunks",
+  {
+    id: serial("id").primaryKey(),
+    bookId: integer("book_id")
+      .references(() => books.id, { onDelete: "cascade" })
+      .notNull(),
+    page: integer("page").notNull(),
+    chunkIndex: integer("chunk_index").notNull(),
+    content: text("content").notNull(),
+    theme: text("theme"), // optional metadata filter
+    bhava: integer("bhava").array(), // optional metadata filter
+    embedding: vector("embedding", { dimensions: 1536 }).notNull(),
+    tsv: tsvector("tsv").generatedAlwaysAs(sql`to_tsvector('simple', content)`),
+  },
+  (t) => [
+    index("chunks_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
+    index("chunks_tsv_idx").using("gin", t.tsv),
+  ]
+);
+
+
 export const documents = pgTable("documents", {
   id: uuid("id").defaultRandom().primaryKey(),
   title: text("title").notNull(),
@@ -28,10 +65,7 @@ export const documents = pgTable("documents", {
     .notNull(),
 });
 
-/**
- * Document Chunks Table
- * Stores segmented text pieces with 1536-dimensional embeddings for vector search.
- */
+
 export const documentChunks = pgTable(
   "document_chunks",
   {
@@ -56,10 +90,7 @@ export const documentChunks = pgTable(
   ]
 );
 
-/**
- * Chat Sessions Table
- * Stores conversational sessions for RAG history.
- */
+
 export const chatSessions = pgTable("chat_sessions", {
   id: uuid("id").defaultRandom().primaryKey(),
   title: text("title").notNull().default("New Conversation"),
@@ -71,10 +102,7 @@ export const chatSessions = pgTable("chat_sessions", {
     .notNull(),
 });
 
-/**
- * Chat Messages Table
- * Stores user and assistant messages, including retrieved source chunks.
- */
+
 export const chatMessages = pgTable(
   "chat_messages",
   {
@@ -101,7 +129,18 @@ export const chatMessages = pgTable(
   (table) => [index("chat_messages_session_id_idx").on(table.sessionId)]
 );
 
-// Drizzle Relations
+
+export const booksRelations = relations(books, ({ many }) => ({
+  chunks: many(chunks),
+}));
+
+export const chunksRelations = relations(chunks, ({ one }) => ({
+  book: one(books, {
+    fields: [chunks.bookId],
+    references: [books.id],
+  }),
+}));
+
 export const documentsRelations = relations(documents, ({ many }) => ({
   chunks: many(documentChunks),
 }));
@@ -124,6 +163,10 @@ export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
   }),
 }));
 
+export type Book = typeof books.$inferSelect;
+export type NewBook = typeof books.$inferInsert;
+export type Chunk = typeof chunks.$inferSelect;
+export type NewChunk = typeof chunks.$inferInsert;
 export type Document = typeof documents.$inferSelect;
 export type NewDocument = typeof documents.$inferInsert;
 export type DocumentChunk = typeof documentChunks.$inferSelect;

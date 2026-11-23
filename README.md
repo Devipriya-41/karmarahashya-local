@@ -77,10 +77,10 @@ pnpm install
 
 ### 2. Configure Environment Variables
 
-Copy `.env.example` to `.env.local`:
+Copy `.env.example` to `.env`:
 
 ```bash
-cp .env.example .env.local
+cp .env.example .env
 ```
 
 Key environment variables:
@@ -110,7 +110,7 @@ docker compose up -d
 
 #### Option B: Hosted PostgreSQL (Neon, Supabase, Railway)
 
-Set `DATABASE_URL` in `.env.local` to your hosted PostgreSQL connection string. Ensure the `vector` extension is enabled (`CREATE EXTENSION IF NOT EXISTS vector;`).
+Set `DATABASE_URL` in `.env` to your hosted PostgreSQL connection string. Ensure the `vector` extension is enabled (`CREATE EXTENSION IF NOT EXISTS vector;`).
 
 #### Push Database Schema & Indexes
 

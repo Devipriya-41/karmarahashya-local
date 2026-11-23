@@ -7,6 +7,7 @@ import {
 import { formatAnonymousShloka } from "../astrology/shlokas";
 import { validatePredictionPipeline } from "./qa-pipeline";
 import { parseAstrologyKnowledgeBase } from "./corpus-splitter";
+import { retrieve } from "../retrieve";
 
 let openaiClient: OpenAI | null = null;
 
@@ -180,23 +181,42 @@ export async function generateCanonicalPrediction(
     };
   }
 
-  // 2. RETRIEVE RELEVANT CHUNKS FROM CANONICAL CORPUS
+  // 2. RETRIEVE RELEVANT CHUNKS FROM CANONICAL CORPUS (Postgres pgvector hybrid search + fallback)
   let allChunks: Array<{ authority: string; theme: string; content: string; rule_code?: string }> = [];
   try {
-    const parsed = parseAstrologyKnowledgeBase();
+    const query = `${chartData.userQueries.firstQuery} ${chartData.userQueries.secondQuery || ""}`.trim();
     const primaryHouses = routedBhavas.map((r) => r.primaryBhava);
+    const dbHits = await retrieve(query, 6, { bhava: primaryHouses });
 
-    allChunks = parsed
-      .filter((c) => c.metadata.bhava.some((h) => primaryHouses.includes(h)))
-      .slice(0, 4)
-      .map((c) => ({
-        authority: c.metadata.authority,
-        theme: c.metadata.theme,
-        content: c.content,
-        rule_code: c.metadata.rule_code,
+    if (dbHits && dbHits.length > 0) {
+      allChunks = dbHits.map((h) => ({
+        authority: h.title,
+        theme: h.theme || `Page ${h.page}`,
+        content: h.content,
+        rule_code: undefined,
       }));
+    }
   } catch (err) {
-    console.warn("[Generator] Could not read live corpus chunks:", err);
+    console.warn("[Generator] Could not read pgvector hits, checking static corpus:", err);
+  }
+
+  if (allChunks.length === 0) {
+    try {
+      const parsed = parseAstrologyKnowledgeBase();
+      const primaryHouses = routedBhavas.map((r) => r.primaryBhava);
+
+      allChunks = parsed
+        .filter((c) => c.metadata.bhava.some((h) => primaryHouses.includes(h)))
+        .slice(0, 4)
+        .map((c) => ({
+          authority: c.metadata.authority,
+          theme: c.metadata.theme,
+          content: c.content,
+          rule_code: c.metadata.rule_code,
+        }));
+    } catch (err) {
+      console.warn("[Generator] Could not read live corpus chunks:", err);
+    }
   }
 
   // 3. GENERATE PREDICTION (LLM or Classical Synthesis)

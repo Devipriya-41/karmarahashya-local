@@ -109,7 +109,7 @@ export async function generateRAGAnswer(
 
   const mockAnswer = `### Analysis & Synthesis for: *"${query}"*\n\nBased on the retrieved context from **${
     primarySource.documentTitle
-  }** [Source 1], here is the synthesized answer:\n\n${excerpts}\n\n*Key takeaway*: According to [Source 1], the matching information directly addresses your query regarding "${query}".\n\n*(Note: Running in **Local Development Mode**. Set \`OPENAI_API_KEY\` in \`.env.local\` to activate real LLM synthesis with ${DEFAULT_CHAT_MODEL}.)*`;
+  }** [Source 1], here is the synthesized answer:\n\n${excerpts}\n\n*Key takeaway*: According to [Source 1], the matching information directly addresses your query regarding "${query}".\n\n*(Note: Running in **Local Development Mode**. Set \`OPENAI_API_KEY\` in \`.env\` to activate real LLM synthesis with ${DEFAULT_CHAT_MODEL}.)*`;
 
   return {
     answer: mockAnswer,

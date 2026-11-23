@@ -1,114 +1,192 @@
 "use client";
 
 import * as React from "react";
-import { ThemeToggle } from "./theme-toggle";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { BrandLogo } from "./brand-logo";
-import {
-  Database,
-  Cpu,
-  RefreshCw,
-  Rocket,
-} from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { ChevronDown, Menu, X } from "lucide-react";
 
-interface HealthStatus {
-  database: {
-    connected: boolean;
-    hasVectorExtension: boolean;
-    usingInMemoryFallback: boolean;
-  };
-  ai: {
-    hasOpenAIApiKey: boolean;
-    mode: string;
-    chatModel: string;
-  };
+interface NavItem {
+  label: string;
+  href: string;
+  hasDropdown?: boolean;
+  active?: boolean;
 }
 
-export function Header() {
-  const [health, setHealth] = React.useState<HealthStatus | null>(null);
-  const [loading, setLoading] = React.useState(false);
+const NAV_ITEMS: NavItem[] = [
+  { label: "HOME", href: "/", active: true },
+  { label: "BIRTH CHART", href: "#birth-chart", hasDropdown: true },
+  { label: "MUHŪRTA", href: "#muhurta", hasDropdown: true },
+  { label: "COMPATIBILITY", href: "#compatibility" },
+  { label: "GOCARA PHALA", href: "#gocara-phala", hasDropdown: true },
+  { label: "NUMEROLOGY", href: "#numerology" },
+  { label: "BLOG", href: "#blog" },
+];
 
-  const fetchHealth = React.useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/health");
-      if (res.ok) {
-        const data = await res.json();
-        setHealth(data);
-      }
-    } catch (err) {
-      console.warn("Failed to fetch health status:", err);
-    } finally {
-      setLoading(false);
-    }
+const NAV_FONT_FAMILY = "Georgia, 'Times New Roman', serif";
+const NAV_FONT_SIZE = "clamp(10px, 1vw, 15px)";
+const ACCENT_GRADIENT =
+  "linear-gradient(90deg, #C83B25 0%, #C83B25 20%, #D9A94F 20%, #D9A94F 40%, #EAE3D8 40%, #EAE3D8 60%, #D9A94F 60%, #D9A94F 80%, #C83B25 80%, #C83B25 100%)";
+
+export function Header() {
+  const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+  const headerRef = React.useRef<HTMLElement>(null);
+  const menuButtonRef = React.useRef<HTMLButtonElement>(null);
+  const firstMobileLinkRef = React.useRef<HTMLAnchorElement>(null);
+
+  const closeMenu = React.useCallback(() => {
+    setIsMenuOpen(false);
+    menuButtonRef.current?.focus();
   }, []);
 
   React.useEffect(() => {
-    fetchHealth();
-  }, [fetchHealth]);
+    if (!isMenuOpen) return;
+
+    firstMobileLinkRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeMenu();
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [isMenuOpen, closeMenu]);
+
+  React.useEffect(() => {
+    const desktopQuery = window.matchMedia("(min-width: 768px)");
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    desktopQuery.addEventListener("change", handleChange);
+    return () => desktopQuery.removeEventListener("change", handleChange);
+  }, []);
+
+  const renderLabel = (item: NavItem) => (
+    <span className={item.active ? "relative inline-flex pb-1" : "inline-flex"}>
+      {item.label}
+      {item.active ? (
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-px bg-[#C83B25]"
+        />
+      ) : null}
+    </span>
+  );
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
-      <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        {/* Brand with Official Logo */}
-        <div className="flex items-center gap-3">
-          <BrandLogo variant="emblem" width={38} height={38} className="sm:hidden" />
-          <BrandLogo variant="horizontal" width={190} height={44} className="hidden sm:inline-flex" />
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-50 w-full border-b border-[#EAE3D8] bg-white"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[3px]"
+        style={{ backgroundImage: ACCENT_GRADIENT }}
+      />
 
-          <Badge variant="outline" className="hidden lg:inline-flex text-[10px] h-5 border-[#C22565]/30 text-[#C22565] dark:text-rose-400">
-            Launch Edition
-          </Badge>
-        </div>
+      <div className="mx-auto flex h-[72px] w-full max-w-[1500px] items-center justify-between gap-4 px-5 sm:px-8 md:h-[84px] lg:h-[92px] lg:px-10">
+        <Link href="/" className="flex shrink-0 items-center" aria-label="Karma Rahasya home">
+          <Image
+            src="/logo/logo-horizontal-dark.svg"
+            alt="Karma Rahasya"
+            width={2351}
+            height={583}
+            priority
+            draggable={false}
+            className="h-auto w-[158px] select-none md:w-[176px] lg:w-[260px]"
+          />
+        </Link>
 
-        {/* Status Indicators & Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Database & pgvector status pill */}
-          <div className="hidden md:flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs">
-            <Database className="size-3.5 text-muted-foreground" />
-            <span className="text-muted-foreground">Postgres:</span>
-            {health?.database.connected ? (
-              <span className="flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
-                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                {health.database.hasVectorExtension ? "pgvector Active" : "Connected"}
-              </span>
-            ) : (
-              <span className="flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400" title="PostgreSQL not connected. Local in-memory fallback active.">
-                <span className="size-1.5 rounded-full bg-amber-500" />
-                Local Fallback
-              </span>
-            )}
-          </div>
+        <nav
+          aria-label="Primary navigation"
+          className="hidden min-w-0 items-center gap-x-2.5 md:flex lg:gap-x-6 xl:gap-x-8"
+          style={{
+            fontFamily: NAV_FONT_FAMILY,
+            fontSize: NAV_FONT_SIZE,
+            letterSpacing: "0.09em",
+          }}
+        >
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              aria-current={item.active ? "page" : undefined}
+              className="inline-flex items-center gap-1 whitespace-nowrap py-1 text-[#30231E] transition-colors hover:text-[#C83B25] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9A94F]"
+            >
+              {renderLabel(item)}
+              {item.hasDropdown ? (
+                <ChevronDown className="size-3 shrink-0" aria-hidden="true" />
+              ) : null}
+            </Link>
+          ))}
+        </nav>
 
-          {/* AI Mode pill */}
-          <div className="hidden lg:flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs">
-            <Cpu className="size-3.5 text-muted-foreground" />
-            <span className="text-muted-foreground">AI:</span>
-            {health?.ai.hasOpenAIApiKey ? (
-              <span className="font-medium text-indigo-600 dark:text-indigo-400">
-                {health.ai.chatModel}
-              </span>
-            ) : (
-              <span className="font-medium text-blue-600 dark:text-blue-400">
-                Local Mock Engine
-              </span>
-            )}
-          </div>
+        <button
+          ref={menuButtonRef}
+          type="button"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-[#EAE3D8] text-[#30231E] transition-colors hover:border-[#D9A94F] hover:text-[#C83B25] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9A94F] md:hidden"
+          aria-expanded={isMenuOpen}
+          aria-controls="mobile-navigation"
+          aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          onClick={() => setIsMenuOpen((open) => !open)}
+        >
+          {isMenuOpen ? (
+            <X className="size-5" aria-hidden="true" />
+          ) : (
+            <Menu className="size-5" aria-hidden="true" />
+          )}
+        </button>
+      </div>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            onClick={fetchHealth}
-            title="Refresh status"
-            disabled={loading}
-          >
-            <RefreshCw className={`size-3.5 ${loading ? "animate-spin text-muted-foreground" : ""}`} />
-            <span className="sr-only">Refresh Status</span>
-          </Button>
-
-          <ThemeToggle />
-        </div>
+      <div
+        id="mobile-navigation"
+        className={`absolute inset-x-0 top-full border-b border-[#EAE3D8] bg-white shadow-[0_18px_30px_-24px_rgba(48,35,30,0.45)] md:hidden ${
+          isMenuOpen ? "block" : "hidden"
+        }`}
+      >
+        <nav
+          aria-label="Mobile navigation"
+          className="mx-auto w-full max-w-[1500px] px-5 pb-5 pt-1 sm:px-8"
+          style={{
+            fontFamily: NAV_FONT_FAMILY,
+            fontSize: "14px",
+            letterSpacing: "0.08em",
+          }}
+        >
+          <ul className="flex flex-col">
+            {NAV_ITEMS.map((item, index) => (
+              <li key={item.label} className="border-b border-[#EAE3D8] last:border-b-0">
+                <Link
+                  ref={index === 0 ? firstMobileLinkRef : undefined}
+                  href={item.href}
+                  aria-current={item.active ? "page" : undefined}
+                  onClick={closeMenu}
+                  className="flex items-center justify-between py-3 text-[#30231E] transition-colors hover:text-[#C83B25] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9A94F]"
+                >
+                  {renderLabel(item)}
+                  {item.hasDropdown ? (
+                    <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+                  ) : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
     </header>
   );

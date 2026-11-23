@@ -1,14 +1,17 @@
-import { defineConfig } from "drizzle-kit";
+import "dotenv/config";
 import * as dotenv from "dotenv";
+import { defineConfig } from "drizzle-kit";
 
-dotenv.config({ path: ".env.local" });
-dotenv.config();
+
+dotenv.config({ path: ".env" });
 
 export default defineConfig({
   schema: "./src/db/schema.ts",
-  out: "./drizzle",
+  out: "./drizzle/migrations",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5432/rag_db",
+    url: process.env.DATABASE_URL || "postgres://postgres:12345@localhost:5432/karma-rahasya",
   },
+  verbose: true,
+  strict: true,
 });
