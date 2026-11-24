@@ -1,6 +1,5 @@
 import {
   ChevronDown,
-  Flame,
   MapPin,
   Sun,
   Sunrise,
@@ -19,26 +18,26 @@ const PANCHANGA_DATE_LABEL = new Intl.DateTimeFormat("en-IN", {
 }).format(new Date(2026, 10, 21));
 
 const PANCHANGA_ROWS = [
-  { label: "Vāra", value: "Saturday (Śanivāra)" },
+  { label: "VÄra", value: "Saturday (ÅšanivÄra)" },
   {
     label: "Tithi",
     value:
-      "Śukla Ekādaśī until 06:31 AM, Śukla Dvādaśī until 04:56 AM, 22 Nov (early tomorrow, before sunrise), then Śukla Trayodaśī",
+      "Åšukla EkÄdaÅ›Ä« until 06:31 AM, Åšukla DvÄdaÅ›Ä« until 04:56 AM, 22 Nov (early tomorrow, before sunrise), then Åšukla TrayodaÅ›Ä«",
   },
   {
-    label: "Nakṣatra",
+    label: "Naká¹£atra",
     value:
-      "Uttara Bhādrapadā until 06:50 AM, Revatī until 05:54 AM, 22 Nov (early tomorrow, before sunrise), then Aśvinī",
+      "Uttara BhÄdrapadÄ until 06:50 AM, RevatÄ« until 05:54 AM, 22 Nov (early tomorrow, before sunrise), then AÅ›vinÄ«",
   },
   {
     label: "Yoga",
     value:
-      "Siddhi until 02:31 AM, 22 Nov (early tomorrow, before sunrise), then Vyatīpāta",
+      "Siddhi until 02:31 AM, 22 Nov (early tomorrow, before sunrise), then VyatÄ«pÄta",
   },
   {
-    label: "Karaṇa",
+    label: "Karaá¹‡a",
     value:
-      "Viṣṭi until 06:31 AM, Bava until 05:49 PM, Bālava until 04:56 AM, 22 Nov (early tomorrow, before sunrise), then Kaulava",
+      "Viá¹£á¹­i until 06:31 AM, Bava until 05:49 PM, BÄlava until 04:56 AM, 22 Nov (early tomorrow, before sunrise), then Kaulava",
   },
 ];
 
@@ -46,42 +45,42 @@ type TimeTone = "auspicious" | "inauspicious" | "neutral";
 
 const TIME_ROWS: { label: string; value: string; tone: TimeTone }[] = [
   {
-    label: "Auspicious time (Amṛta Yoga)",
+    label: "Auspicious time (Amá¹›ta Yoga)",
     value: "None today",
     tone: "auspicious",
   },
   {
-    label: "Inauspicious time (Prabalāriṣṭa / Maraṇa Yoga)",
+    label: "Inauspicious time (PrabalÄriá¹£á¹­a / Maraá¹‡a Yoga)",
     value: "06:10 AM to 06:50 AM",
     tone: "inauspicious",
   },
   {
-    label: "Abhijit Muhūrta",
+    label: "Abhijit MuhÅ«rta",
     value: "11:32 AM to 12:18 PM",
     tone: "auspicious",
   },
   {
-    label: "Rāhu Kāla",
+    label: "RÄhu KÄla",
     value: "09:02 AM to 10:29 AM",
     tone: "inauspicious",
   },
   {
-    label: "Yamagaṇḍa Kāla",
+    label: "Yamagaá¹‡á¸a KÄla",
     value: "01:21 PM to 02:47 PM",
     tone: "inauspicious",
   },
   {
-    label: "Gulika Kāla",
+    label: "Gulika KÄla",
     value: "06:10 AM to 07:36 AM",
     tone: "inauspicious",
   },
   {
-    label: "Dur Muhūrta",
+    label: "Dur MuhÅ«rta",
     value: "06:10 AM to 06:56 AM, 06:56 AM to 07:42 AM",
     tone: "inauspicious",
   },
   {
-    label: "Varjya Kāla",
+    label: "Varjya KÄla",
     value: "06:22 PM to 07:55 PM",
     tone: "neutral",
   },
@@ -110,7 +109,7 @@ function SacredSparkle({ className }: { className?: string }) {
   );
 }
 
-export function SacredWindowCard() {
+export function SacredWindowSection() {
   return (
     <section
       aria-labelledby="sacred-window-heading"
@@ -138,18 +137,18 @@ export function SacredWindowCard() {
           />
           <span>Chennai, India</span>
           <span aria-hidden="true" className="text-[#A8968A]">
-            ·
+            Â·
           </span>
           <span className="text-[#6B5A4E]">Asia/Kolkata</span>
           <span aria-hidden="true" className="text-[#A8968A]">
-            ·
+            Â·
           </span>
           <span className="text-[#6B5A4E]">UTC+5:30</span>
         </div>
 
         <button
           type="button"
-          className="self-start rounded-full border border-[#C8321D]/50 px-3 py-1 text-[13px] font-semibold text-[#C8321D] transition-colors hover:bg-[#C8321D]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8321D] lg:self-auto"
+          className="self-start rounded-sm border border-[#C8321D]/50 px-3 py-1 text-[13px] font-semibold text-[#C8321D] transition-colors hover:bg-[#C8321D]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8321D] lg:self-auto"
         >
           Change location
         </button>
@@ -180,7 +179,7 @@ export function SacredWindowCard() {
       <div className="mt-4 grid gap-6 md:grid-cols-2 md:gap-10 lg:gap-14">
         <div>
           <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.12em] text-[#8A3A2A]">
-            PAÑCĀṄGA
+            PAÃ‘CÄ€á¹„GA
           </h3>
           <dl>
             {PANCHANGA_ROWS.map((row) => (
@@ -236,47 +235,9 @@ export function SacredWindowCard() {
             </span>
           </div>
           <p className="text-sm text-[#C8321D]">
-            May divine light guide your day · May Kālikā bless you!
+            May divine light guide your day Â· May KÄlikÄ bless you!
           </p>
         </div>
-      </div>
-    </section>
-  );
-}
-
-export function NitiShastraCard() {
-  return (
-    <section
-      className="mx-auto w-full max-w-[1106px] rounded-2xl border border-[#CFE3D2] bg-[#F6FBF5] p-4 shadow-[0_10px_30px_-20px_rgba(48,35,30,0.28)] sm:p-5"
-      style={{ fontFamily: SERIF_FONT }}
-    >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Flame className="size-3.5 shrink-0 text-[#C8321D]" aria-hidden="true" />
-          <h2 className="text-sm font-bold uppercase tracking-[0.1em] text-[#C8321D] sm:text-base">
-            NĪTI ŚĀSTRA · DAILY REFLECTION
-          </h2>
-          <span className="text-xs text-[#2F6B4F]">Adhyāya 2 · Śloka 3</span>
-        </div>
-
-        <button
-          type="button"
-          className="self-start rounded-full border border-[#2F6B4F]/40 px-3 py-1 text-xs font-semibold text-[#2F6B4F] transition-colors hover:bg-[#2F6B4F]/5 sm:self-auto"
-        >
-          Another Shloka
-        </button>
-      </div>
-
-      <p className="mt-4 text-base font-medium leading-relaxed text-[#C8321D] sm:text-xl">
-        आपदर्थे धनं रक्षेद् दारान् रक्षेद् धनैरपि। आत्मानं सततं रक्षेद् दारैरपि धनैरपि॥
-      </p>
-
-      <p className="mt-2 text-xs leading-relaxed text-[#30231E] sm:text-sm">
-        Learning, charity, noble conduct, knowledge and humility — these qualities are especially praiseworthy in a person.
-      </p>
-
-      <div className="mt-4 border-t border-dotted border-[#C8321D]/30 pt-3 text-right">
-        <p className="text-xs font-semibold text-[#C8321D] sm:text-sm">Śubham Bhavatu</p>
       </div>
     </section>
   );

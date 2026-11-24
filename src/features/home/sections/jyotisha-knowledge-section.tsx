@@ -1,3 +1,6 @@
+import { RasiPhalaToolsGrid } from "./rasi-phala-tools-grid";
+import { TodaysRasiPhalaSection } from "./todays-rasi-phala-section";
+
 const SERIF_FONT = "Georgia, 'Times New Roman', serif";
 
 const BLOCK = "space-y-4";
@@ -142,6 +145,12 @@ export function JyotishaKnowledgeSection() {
             punishment, but for the soul’s learning and spiritual evolution.&quot;
           </p>
         </article>
+
+        <div id="rashi-phala" className="scroll-mt-24">
+          <TodaysRasiPhalaSection />
+        </div>
+
+        <RasiPhalaToolsGrid />
       </div>
     </section>
   );
