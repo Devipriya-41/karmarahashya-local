@@ -60,14 +60,40 @@ function getOffsetMinutes(timeZone: string, date: Date): number {
   return sign * (hours * 60 + minutes);
 }
 
-export function getUtcOffsetLabel(timeZone: string, date: Date): string {
-  const totalMinutes = getOffsetMinutes(timeZone, date);
+function formatUtcOffset(totalMinutes: number): string {
   const sign = totalMinutes < 0 ? "-" : "+";
   const absoluteMinutes = Math.abs(totalMinutes);
   const hours = Math.floor(absoluteMinutes / 60);
   const minutes = absoluteMinutes % 60;
 
   return `UTC${sign}${hours}:${minutes.toString().padStart(2, "0")}`;
+}
+
+export function getUtcOffsetLabel(timeZone: string, date: Date): string {
+  return formatUtcOffset(getOffsetMinutes(timeZone, date));
+}
+
+export type DaylightSavingMode = "auto" | "on" | "off";
+
+/** Standard (non-daylight-saving) offset for the place in the given year. */
+export function getStandardOffsetMinutes(timeZone: string, date: Date): number {
+  const year = date.getUTCFullYear();
+  const winter = getOffsetMinutes(timeZone, new Date(year, 0, 15, 12, 0, 0));
+  const summer = getOffsetMinutes(timeZone, new Date(year, 6, 15, 12, 0, 0));
+
+  return Math.min(winter, summer);
+}
+
+/** Applies the selected daylight-saving mode to the place's standard offset. */
+export function getUtcOffsetLabelForMode(
+  timeZone: string,
+  date: Date,
+  mode: DaylightSavingMode
+): string {
+  if (mode === "auto") return getUtcOffsetLabel(timeZone, date);
+
+  const adjustment = mode === "on" ? 60 : 0;
+  return formatUtcOffset(getStandardOffsetMinutes(timeZone, date) + adjustment);
 }
 
 export function usesDaylightSaving(timeZone: string, date: Date): boolean {

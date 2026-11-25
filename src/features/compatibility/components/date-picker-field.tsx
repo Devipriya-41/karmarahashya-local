@@ -163,6 +163,8 @@ interface DatePickerFieldProps {
   onOpen: () => void;
   onClose: () => void;
   onChange: (iso: string) => void;
+  inputClassName?: string;
+  iconClassName?: string;
 }
 
 export function DatePickerField({
@@ -176,6 +178,8 @@ export function DatePickerField({
   onOpen,
   onClose,
   onChange,
+  inputClassName,
+  iconClassName,
 }: DatePickerFieldProps) {
   const wrapperRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -194,6 +198,12 @@ export function DatePickerField({
     month: 0,
     day: 1,
   });
+
+  const resolvedInputClassName =
+    inputClassName ?? `${INPUT_CLASS} pr-11 ${invalid ? "border-[#C8321D]" : ""}`;
+  const resolvedIconClassName =
+    iconClassName ??
+    "absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-[3px] text-[#7A6F6B] transition-colors hover:bg-[#F7E9E4] hover:text-[#C8321D] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#D9A94F]";
 
   const setDisplayValue = React.useCallback((iso: string) => {
     if (inputRef.current) inputRef.current.value = formatDisplayDate(iso);
@@ -731,7 +741,7 @@ export function DatePickerField({
           onClick={openCalendar}
           onBlur={commitTypedValue}
           onKeyDown={handleInputKeyDown}
-          className={`${INPUT_CLASS} pr-11 ${invalid ? "border-[#C8321D]" : ""}`}
+          className={resolvedInputClassName}
         />
 
         <button
@@ -743,7 +753,7 @@ export function DatePickerField({
             event.stopPropagation();
             openCalendar();
           }}
-          className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-[3px] text-[#7A6F6B] transition-colors hover:bg-[#F7E9E4] hover:text-[#C8321D] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#D9A94F]"
+          className={resolvedIconClassName}
         >
           <CalendarDays className="size-[17px]" aria-hidden="true" />
         </button>

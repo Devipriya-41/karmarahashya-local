@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
-import { GocaraToolPage } from "@/features/gocara/components/gocara-tool-page";
+import { RahuKetuGocaraPage } from "@/features/gocara/components/rahu-ketu-gocara-page";
 
 export const metadata: Metadata = {
-  title: "Rāhu–Ketu Gocara (Rāhu–Ketu Transit) | KarmaRahasya",
-  description: "The nodes’ transit through the signs",
+  title: "Rāhu–Ketu Gocara | KarmaRahasya",
+  description:
+    "Rāhu–Ketu Gocara information by Janma Rāśi, with verified transit data when available.",
 };
 
-export default function RahuKetuGocaraPage() {
-  return (
-    <GocaraToolPage
-      title="Rāhu–Ketu Gocara (Rāhu–Ketu Transit)"
-      description="The nodes’ transit through the signs"
-    />
-  );
+export default function RahuKetuGocaraRoute() {
+  return <RahuKetuGocaraPage />;
 }

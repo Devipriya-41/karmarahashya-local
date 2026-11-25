@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import { ChevronDown } from "lucide-react";
+import { DatePickerField } from "@/features/compatibility/components/date-picker-field";
+import { TimePickerField } from "@/features/compatibility/components/time-picker-field";
 
 const SERIF_FONT = "Georgia, 'Times New Roman', serif";
 
@@ -12,6 +14,34 @@ const LABEL_CLASS =
   "block text-[12px] font-semibold uppercase tracking-[0.14em] text-[#30231E]";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+function isRealDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(0);
+  parsed.setHours(0, 0, 0, 0);
+  parsed.setFullYear(year, month - 1, day);
+
+  return (
+    parsed.getFullYear() === year &&
+    parsed.getMonth() === month - 1 &&
+    parsed.getDate() === day
+  );
+}
+
+function todayAsIsoDate() {
+  const now = new Date();
+  return `${pad(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
 
 type FormValues = {
   name: string;
@@ -54,10 +84,16 @@ function validate(values: FormValues): FormErrors {
 
   if (!values.dateOfBirth) {
     errors.dateOfBirth = "Please enter your date of birth.";
+  } else if (!isRealDate(values.dateOfBirth)) {
+    errors.dateOfBirth = "Please enter a valid date of birth.";
+  } else if (values.dateOfBirth > todayAsIsoDate()) {
+    errors.dateOfBirth = "Date of birth cannot be in the future.";
   }
 
   if (!values.timeOfBirth) {
     errors.timeOfBirth = "Please enter your time of birth.";
+  } else if (!TIME_PATTERN.test(values.timeOfBirth)) {
+    errors.timeOfBirth = "Please enter a valid time of birth.";
   }
 
   if (!values.placeOfBirth.trim()) {
@@ -71,6 +107,11 @@ export function JatakaForm() {
   const [values, setValues] = React.useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [status, setStatus] = React.useState<string | null>(null);
+  const [isDatePickerOpen, setIsDatePickerOpen] = React.useState(false);
+
+  const closeDatePicker = React.useCallback(() => {
+    setIsDatePickerOpen(false);
+  }, []);
 
   const updateField = <K extends keyof FormValues>(field: K, value: FormValues[K]) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -85,6 +126,7 @@ export function JatakaForm() {
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    closeDatePicker();
 
     const nextErrors = validate(values);
     setErrors(nextErrors);
@@ -199,20 +241,23 @@ export function JatakaForm() {
           <label htmlFor="jataka-date-of-birth" className={LABEL_CLASS}>
             Date of Birth <span className="text-[#C8321D]">*</span>
           </label>
-          <input
+          <DatePickerField
             id="jataka-date-of-birth"
-            name="dateOfBirth"
-            type="date"
-            autoComplete="bday"
-            required
-            aria-required="true"
-            aria-invalid={errors.dateOfBirth ? true : undefined}
-            aria-describedby={errors.dateOfBirth ? "jataka-date-of-birth-error" : undefined}
-            value={values.dateOfBirth}
-            onChange={(event) => updateField("dateOfBirth", event.target.value)}
-            className={`mt-2 ${INPUT_CLASS} ${
+            personLabel="your"
+            inputName="dateOfBirth"
+            isoValue={values.dateOfBirth}
+            invalid={Boolean(errors.dateOfBirth)}
+            describedBy={
+              errors.dateOfBirth ? "jataka-date-of-birth-error" : undefined
+            }
+            isOpen={isDatePickerOpen}
+            onOpen={() => setIsDatePickerOpen(true)}
+            onClose={closeDatePicker}
+            onChange={(iso) => updateField("dateOfBirth", iso)}
+            inputClassName={`${INPUT_CLASS} pr-11 ${
               errors.dateOfBirth ? "border-[#C8321D]" : ""
             }`}
+            iconClassName="absolute right-3 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center text-[#D9A94F] transition-colors hover:text-[#C8321D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9A94F]"
           />
           {errors.dateOfBirth ? (
             <p id="jataka-date-of-birth-error" className="mt-1.5 text-xs text-[#C8321D]">
@@ -225,19 +270,18 @@ export function JatakaForm() {
           <label htmlFor="jataka-time-of-birth" className={LABEL_CLASS}>
             Time of Birth <span className="text-[#C8321D]">*</span>
           </label>
-          <input
+          <TimePickerField
             id="jataka-time-of-birth"
-            name="timeOfBirth"
-            type="time"
-            required
-            aria-required="true"
-            aria-invalid={errors.timeOfBirth ? true : undefined}
-            aria-describedby={errors.timeOfBirth ? "jataka-time-of-birth-error" : undefined}
+            personLabel="your"
+            inputName="timeOfBirth"
             value={values.timeOfBirth}
-            onChange={(event) => updateField("timeOfBirth", event.target.value)}
-            className={`mt-2 ${INPUT_CLASS} ${
-              errors.timeOfBirth ? "border-[#C8321D]" : ""
-            }`}
+            invalid={Boolean(errors.timeOfBirth)}
+            describedBy={
+              errors.timeOfBirth ? "jataka-time-of-birth-error" : undefined
+            }
+            onChange={(value) => updateField("timeOfBirth", value)}
+            inputClassName={`${INPUT_CLASS} pr-11`}
+            iconColorClassName="text-[#D9A94F]"
           />
           {errors.timeOfBirth ? (
             <p id="jataka-time-of-birth-error" className="mt-1.5 text-xs text-[#C8321D]">

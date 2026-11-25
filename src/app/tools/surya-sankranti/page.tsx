@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
-import { GocaraToolPage } from "@/features/gocara/components/gocara-tool-page";
+import { SuryaSankrantiPage } from "@/features/gocara/components/surya-sankranti-page";
 
 export const metadata: Metadata = {
-  title: "Sūrya Saṅkrānti (Sun Transit) | KarmaRahasya",
-  description: "The Sun’s entry into each sign",
+  title: "Surya Sankranti | KarmaRahasya",
+  description:
+    "Surya Sankranti, upcoming solar ingresses, and Surya Gocara readings by Janma Rāśi.",
 };
 
-export default function SuryaSankrantiPage() {
-  return (
-    <GocaraToolPage
-      title="Sūrya Saṅkrānti (Sun Transit)"
-      description="The Sun’s entry into each sign"
-    />
-  );
+export default function SuryaSankrantiRoute() {
+  return <SuryaSankrantiPage />;
 }

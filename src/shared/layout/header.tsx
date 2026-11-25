@@ -31,7 +31,7 @@ const GOCARA_ITEMS: BirthChartMenuItem[] = [
     href: "/tools/guru-gocara/",
   },
   {
-    title: "Sūrya Saṅkrānti (Sun Transit)",
+    title: "Surya Sankranti",
     description: "The Sun’s entry into each sign",
     href: "/tools/surya-sankranti/",
   },
@@ -66,7 +66,7 @@ const NAV_ITEMS: NavItem[] = [
     dropdownId: "gocara-phala",
     items: GOCARA_ITEMS,
   },
-  { label: "NUMEROLOGY", href: "#numerology" },
+  { label: "NUMEROLOGY", href: "/tools/numerology/" },
   { label: "BLOG", href: "#blog" },
 ];
 

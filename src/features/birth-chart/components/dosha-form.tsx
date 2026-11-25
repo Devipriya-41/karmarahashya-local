@@ -2,7 +2,11 @@
 
 import * as React from "react";
 import { ChevronDown } from "lucide-react";
-import { getCities, getStates, LOCATIONS } from "@/features/birth-chart/data/locations";
+import { DatePickerField } from "@/features/compatibility/components/date-picker-field";
+import { TimePickerField } from "@/features/compatibility/components/time-picker-field";
+import { COUNTRY_NAMES } from "@/features/birth-chart/data/countries";
+import { DOSHA_INDIAN_STATES } from "@/features/birth-chart/data/dosha-indian-states";
+import { getStates } from "@/features/birth-chart/data/locations";
 
 const SERIF_FONT = "Georgia, 'Times New Roman', serif";
 
@@ -41,11 +45,50 @@ const INITIAL_VALUES: FormValues = {
   city: DEFAULT_CITY,
 };
 
-function todayAsDateInputValue() {
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+function isRealDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(0);
+  parsed.setHours(0, 0, 0, 0);
+  parsed.setFullYear(year, month - 1, day);
+
+  return (
+    parsed.getFullYear() === year &&
+    parsed.getMonth() === month - 1 &&
+    parsed.getDate() === day
+  );
+}
+
+function todayAsIsoDate() {
   const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
+  return `${pad(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+// Countries outside the curated state/city dataset still need selectable
+// dependent fields so the form remains usable and validation is unchanged.
+const FALLBACK_LOCATION = "Other";
+
+function getCountryStates(country: string) {
+  if (country === DEFAULT_COUNTRY) return DOSHA_INDIAN_STATES;
+
+  const states = getStates(country);
+  return states.length > 0
+    ? states
+    : [{ name: FALLBACK_LOCATION, cities: [FALLBACK_LOCATION] }];
+}
+
+function getCountryCities(country: string, state: string) {
+  const cities =
+    getCountryStates(country).find((entry) => entry.name === state)?.cities ?? [];
+  return cities.length > 0 ? cities : [FALLBACK_LOCATION];
 }
 
 function validate(values: FormValues): FormErrors {
@@ -57,11 +100,9 @@ function validate(values: FormValues): FormErrors {
 
   if (!values.dateOfBirth) {
     errors.dateOfBirth = "Please enter your date of birth.";
-  } else if (!/^\d{4}-\d{2}-\d{2}$/.test(values.dateOfBirth)) {
+  } else if (!isRealDate(values.dateOfBirth)) {
     errors.dateOfBirth = "Please enter a valid date of birth.";
-  } else if (Number.isNaN(new Date(`${values.dateOfBirth}T00:00:00`).getTime())) {
-    errors.dateOfBirth = "Please enter a valid date of birth.";
-  } else if (values.dateOfBirth > todayAsDateInputValue()) {
+  } else if (values.dateOfBirth > todayAsIsoDate()) {
     errors.dateOfBirth = "Date of birth cannot be in the future.";
   }
 
@@ -94,10 +135,18 @@ export function DoshaForm() {
   const [values, setValues] = React.useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [status, setStatus] = React.useState<string | null>(null);
+  const [isDatePickerOpen, setIsDatePickerOpen] = React.useState(false);
 
-  const states = React.useMemo(() => getStates(values.country), [values.country]);
+  const closeDatePicker = React.useCallback(() => {
+    setIsDatePickerOpen(false);
+  }, []);
+
+  const states = React.useMemo(
+    () => getCountryStates(values.country),
+    [values.country]
+  );
   const cities = React.useMemo(
-    () => getCities(values.country, values.state),
+    () => getCountryCities(values.country, values.state),
     [values.country, values.state]
   );
 
@@ -119,9 +168,9 @@ export function DoshaForm() {
   };
 
   const handleCountryChange = (country: string) => {
-    const nextStates = getStates(country);
+    const nextStates = getCountryStates(country);
     const nextState = nextStates[0]?.name ?? "";
-    const nextCities = getCities(country, nextState);
+    const nextCities = getCountryCities(country, nextState);
 
     setValues((current) => ({
       ...current,
@@ -133,7 +182,7 @@ export function DoshaForm() {
   };
 
   const handleStateChange = (state: string) => {
-    const nextCities = getCities(values.country, state);
+    const nextCities = getCountryCities(values.country, state);
 
     setValues((current) => ({
       ...current,
@@ -145,6 +194,7 @@ export function DoshaForm() {
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    closeDatePicker();
 
     const nextErrors = validate(values);
     setErrors(nextErrors);
@@ -199,20 +249,23 @@ export function DoshaForm() {
           <label htmlFor="dosha-date-of-birth" className={LABEL_CLASS}>
             Date of Birth <span className="text-[#C8321D]">*</span>
           </label>
-          <input
+          <DatePickerField
             id="dosha-date-of-birth"
-            name="dateOfBirth"
-            type="date"
-            autoComplete="bday"
-            required
-            aria-required="true"
-            aria-invalid={errors.dateOfBirth ? true : undefined}
-            aria-describedby={errors.dateOfBirth ? "dosha-date-of-birth-error" : undefined}
-            value={values.dateOfBirth}
-            onChange={(event) => updateField("dateOfBirth", event.target.value)}
-            className={`mt-2 ${INPUT_CLASS} ${
+            personLabel="your"
+            inputName="dateOfBirth"
+            isoValue={values.dateOfBirth}
+            invalid={Boolean(errors.dateOfBirth)}
+            describedBy={
+              errors.dateOfBirth ? "dosha-date-of-birth-error" : undefined
+            }
+            isOpen={isDatePickerOpen}
+            onOpen={() => setIsDatePickerOpen(true)}
+            onClose={closeDatePicker}
+            onChange={(iso) => updateField("dateOfBirth", iso)}
+            inputClassName={`${INPUT_CLASS} pr-11 ${
               errors.dateOfBirth ? "border-[#C8321D]" : ""
             }`}
+            iconClassName="absolute right-3 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center text-[#D9A94F] transition-colors hover:text-[#C8321D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9A94F]"
           />
           {errors.dateOfBirth ? (
             <p id="dosha-date-of-birth-error" className="mt-1.5 text-xs text-[#C8321D]">
@@ -225,19 +278,18 @@ export function DoshaForm() {
           <label htmlFor="dosha-time-of-birth" className={LABEL_CLASS}>
             Time of Birth <span className="text-[#C8321D]">*</span>
           </label>
-          <input
+          <TimePickerField
             id="dosha-time-of-birth"
-            name="timeOfBirth"
-            type="time"
-            required
-            aria-required="true"
-            aria-invalid={errors.timeOfBirth ? true : undefined}
-            aria-describedby={errors.timeOfBirth ? "dosha-time-of-birth-error" : undefined}
+            personLabel="your"
+            inputName="timeOfBirth"
             value={values.timeOfBirth}
-            onChange={(event) => updateField("timeOfBirth", event.target.value)}
-            className={`mt-2 ${INPUT_CLASS} ${
-              errors.timeOfBirth ? "border-[#C8321D]" : ""
-            }`}
+            invalid={Boolean(errors.timeOfBirth)}
+            describedBy={
+              errors.timeOfBirth ? "dosha-time-of-birth-error" : undefined
+            }
+            onChange={(value) => updateField("timeOfBirth", value)}
+            inputClassName={`${INPUT_CLASS} pr-11`}
+            iconColorClassName="text-[#D9A94F]"
           />
           {errors.timeOfBirth ? (
             <p id="dosha-time-of-birth-error" className="mt-1.5 text-xs text-[#C8321D]">
@@ -296,9 +348,9 @@ export function DoshaForm() {
                 errors.country ? "border-[#C8321D]" : ""
               }`}
             >
-              {LOCATIONS.map((country) => (
-                <option key={country.name} value={country.name}>
-                  {country.name}
+              {COUNTRY_NAMES.map((country) => (
+                <option key={country} value={country}>
+                  {country}
                 </option>
               ))}
             </select>
@@ -325,7 +377,7 @@ export function DoshaForm() {
               aria-describedby={errors.state ? "dosha-state-error" : undefined}
               value={values.state}
               onChange={(event) => handleStateChange(event.target.value)}
-              className={`${INPUT_CLASS} appearance-none pr-10 ${
+              className={`dosha-state-select ${INPUT_CLASS} appearance-none pr-10 ${
                 errors.state ? "border-[#C8321D]" : ""
               }`}
             >
