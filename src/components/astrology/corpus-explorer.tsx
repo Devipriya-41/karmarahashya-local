@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Badge } from "@/shared/ui/badge";
+import { Input } from "@/shared/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { BHAVA_ROUTING_DEFINITIONS } from "@/lib/astrology/routing";
 import { BookOpen, ShieldCheck, Search, Scroll, Sparkles } from "lucide-react";
 
@@ -146,7 +146,7 @@ export function CorpusExplorer() {
               <Input
                 placeholder="Search life topics (e.g. career, visa, marriage)..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
                 className="pl-9 text-xs h-9"
               />
             </div>

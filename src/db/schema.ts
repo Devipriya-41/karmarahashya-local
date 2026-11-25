@@ -10,8 +10,8 @@ import {
   index,
   serial,
   customType,
+  real,
 } from "drizzle-orm/pg-core";
-
 
 export const tsvector = customType<{ data: string }>({
   dataType() {
@@ -19,37 +19,23 @@ export const tsvector = customType<{ data: string }>({
   },
 });
 
-
 export const books = pgTable("books", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
-  authority: text("authority"), // BPHS, Brihat Jataka, Phaladeepika, etc.
+  author: text("author"),
+  authority: text("authority"), // BPHS, Brihat Jataka, Phaladipika, etc.
   filename: text("filename").notNull().unique(),
+  fileHash: text("file_hash"),
   pageCount: integer("page_count"),
+  format: text("format").default("pdf"),
+  totalChars: integer("total_chars"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
-
-
-export const chunks = pgTable(
-  "chunks",
-  {
-    id: serial("id").primaryKey(),
-    bookId: integer("book_id")
-      .references(() => books.id, { onDelete: "cascade" })
-      .notNull(),
-    page: integer("page").notNull(),
-    chunkIndex: integer("chunk_index").notNull(),
-    content: text("content").notNull(),
-    theme: text("theme"), // optional metadata filter
-    bhava: integer("bhava").array(), // optional metadata filter
-    embedding: vector("embedding", { dimensions: 1536 }).notNull(),
-    tsv: tsvector("tsv").generatedAlwaysAs(sql`to_tsvector('simple', content)`),
-  },
-  (t) => [
-    index("chunks_embedding_idx").using("hnsw", t.embedding.op("vector_cosine_ops")),
-    index("chunks_tsv_idx").using("gin", t.tsv),
-  ]
-);
-
 
 export const documents = pgTable("documents", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -65,6 +51,49 @@ export const documents = pgTable("documents", {
     .notNull(),
 });
 
+export const chunks = pgTable(
+  "chunks",
+  {
+    id: serial("id").primaryKey(),
+    bookId: integer("book_id").references(() => books.id, {
+      onDelete: "cascade",
+    }),
+    documentId: uuid("document_id").references(() => documents.id, {
+      onDelete: "cascade",
+    }),
+    chunkIndex: integer("chunk_index").notNull(),
+    content: text("content").notNull(),
+    chapter: text("chapter"),
+    page: integer("page").notNull().default(1),
+    pageStart: integer("page_start"),
+    pageEnd: integer("page_end"),
+    author: text("author"),
+    authority: text("authority"),
+    theme: text("theme"),
+    bhava: integer("bhava").array(),
+    ruleCode: text("rule_code"),
+    audience: text("audience").default("visitor_facing"),
+    language: text("language").default("sa-en"),
+    priorityWeight: real("priority_weight").default(1.0),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().default({}),
+    embedding: vector("embedding", { dimensions: 1536 }).notNull(),
+    tsv: tsvector("tsv").generatedAlwaysAs(sql`to_tsvector('simple', content)`),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    index("chunks_embedding_idx").using(
+      "hnsw",
+      t.embedding.op("vector_cosine_ops")
+    ),
+    index("chunks_tsv_idx").using("gin", t.tsv),
+    index("chunks_bhava_idx").using("gin", t.bhava),
+    index("chunks_authority_idx").on(t.authority),
+    index("chunks_theme_idx").on(t.theme),
+    index("chunks_book_id_idx").on(t.bookId),
+  ]
+);
 
 export const documentChunks = pgTable(
   "document_chunks",
@@ -90,7 +119,6 @@ export const documentChunks = pgTable(
   ]
 );
 
-
 export const chatSessions = pgTable("chat_sessions", {
   id: uuid("id").defaultRandom().primaryKey(),
   title: text("title").notNull().default("New Conversation"),
@@ -101,7 +129,6 @@ export const chatSessions = pgTable("chat_sessions", {
     .defaultNow()
     .notNull(),
 });
-
 
 export const chatMessages = pgTable(
   "chat_messages",
@@ -114,10 +141,16 @@ export const chatMessages = pgTable(
     content: text("content").notNull(),
     sources: jsonb("sources").$type<
       Array<{
-        documentId: string;
-        documentTitle: string;
-        chunkId: string;
-        chunkIndex: number;
+        documentId?: string | null;
+        documentTitle?: string | null;
+        bookId?: number | null;
+        bookTitle?: string | null;
+        author?: string | null;
+        authority?: string | null;
+        chapter?: string | null;
+        page?: number | null;
+        chunkId?: string | number | null;
+        chunkIndex?: number | null;
         content: string;
         score: number;
       }>
@@ -129,9 +162,13 @@ export const chatMessages = pgTable(
   (table) => [index("chat_messages_session_id_idx").on(table.sessionId)]
 );
 
-
 export const booksRelations = relations(books, ({ many }) => ({
   chunks: many(chunks),
+}));
+
+export const documentsRelations = relations(documents, ({ many }) => ({
+  chunks: many(chunks),
+  documentChunks: many(documentChunks),
 }));
 
 export const chunksRelations = relations(chunks, ({ one }) => ({
@@ -139,10 +176,10 @@ export const chunksRelations = relations(chunks, ({ one }) => ({
     fields: [chunks.bookId],
     references: [books.id],
   }),
-}));
-
-export const documentsRelations = relations(documents, ({ many }) => ({
-  chunks: many(documentChunks),
+  document: one(documents, {
+    fields: [chunks.documentId],
+    references: [documents.id],
+  }),
 }));
 
 export const documentChunksRelations = relations(documentChunks, ({ one }) => ({

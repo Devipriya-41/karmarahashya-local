@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { Textarea } from "@/shared/ui/textarea";
+import { Badge } from "@/shared/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { KundaliChart } from "./kundali-chart";
 import { PitruDoshaModal } from "./pitru-dosha-modal";
 import { QAPipelineCard } from "./qa-pipeline-card";
@@ -176,7 +176,7 @@ export function SeekerConsultation() {
               </label>
               <Input
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
                 placeholder="e.g. Chidakasha Bhairava"
                 className="h-9 text-xs"
               />
@@ -188,7 +188,7 @@ export function SeekerConsultation() {
               </label>
               <select
                 value={gender}
-                onChange={(e) => setGender(e.target.value as Gender)}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setGender(e.target.value as Gender)}
                 className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-xs focus:ring-1 focus:ring-ring"
               >
                 <option value="male">Male (Pitṛ Tarpaṇa Obligation Enforced)</option>
@@ -204,7 +204,7 @@ export function SeekerConsultation() {
               <Input
                 type="date"
                 value={dob}
-                onChange={(e) => setDob(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDob(e.target.value)}
                 className="h-9 text-xs"
               />
             </div>
@@ -217,7 +217,7 @@ export function SeekerConsultation() {
                 type="time"
                 step="1"
                 value={tob}
-                onChange={(e) => setTob(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTob(e.target.value)}
                 className="h-9 text-xs"
               />
             </div>
@@ -230,7 +230,7 @@ export function SeekerConsultation() {
               </label>
               <Input
                 value={place}
-                onChange={(e) => setPlace(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPlace(e.target.value)}
                 className="h-9 text-xs"
               />
             </div>
@@ -242,13 +242,13 @@ export function SeekerConsultation() {
               <div className="flex gap-2">
                 <Input
                   value={latitude}
-                  onChange={(e) => setLatitude(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLatitude(e.target.value)}
                   placeholder="Lat"
                   className="h-9 text-xs"
                 />
                 <Input
                   value={longitude}
-                  onChange={(e) => setLongitude(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLongitude(e.target.value)}
                   placeholder="Lon"
                   className="h-9 text-xs"
                 />
@@ -261,7 +261,7 @@ export function SeekerConsultation() {
               </label>
               <Input
                 value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setTimezone(e.target.value)}
                 placeholder="+5.5 for IST"
                 className="h-9 text-xs"
               />
@@ -282,7 +282,7 @@ export function SeekerConsultation() {
                 </label>
                 <Input
                   value={firstQuery}
-                  onChange={(e) => setFirstQuery(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFirstQuery(e.target.value)}
                   className="h-9 text-xs"
                 />
               </div>
@@ -293,7 +293,7 @@ export function SeekerConsultation() {
                 </label>
                 <Input
                   value={secondQuery}
-                  onChange={(e) => setSecondQuery(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSecondQuery(e.target.value)}
                   className="h-9 text-xs"
                 />
               </div>

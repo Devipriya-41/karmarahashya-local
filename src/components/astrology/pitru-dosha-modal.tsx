@@ -8,8 +8,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+} from "@/shared/ui/dialog";
+import { Button } from "@/shared/ui/button";
 import { AlertCircle, Flame, ShieldAlert, BookOpen } from "lucide-react";
 import { GURUJI_PITRU_DOSHA_MESSAGE } from "@/lib/astrology/diagnostics";
 

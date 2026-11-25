@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { Badge } from "@/shared/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@/shared/ui/tabs";
 import { AstrologicalChartData, GrahaName, RasiSign } from "@/lib/astrology/types";
 import { Sparkles, Compass, Shield } from "lucide-react";
 
@@ -49,7 +49,7 @@ export function KundaliChart({ chartData }: KundaliChartProps) {
         </div>
         <Tabs
           value={chartType}
-          onValueChange={(v) => setChartType(v as "d1" | "d9")}
+          onValueChange={(v: string) => setChartType(v as "d1" | "d9")}
           className="w-auto"
         >
           <TabsList className="h-8 p-0.5 bg-muted/60">

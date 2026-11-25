@@ -1,6 +1,7 @@
 import * as dotenv from "dotenv";
 dotenv.config({ path: ".env" });
 
+import { env } from "@/lib/config/env";
 import { drizzle, NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -11,9 +12,7 @@ const globalForDb = globalThis as unknown as {
   db: NodePgDatabase<typeof schema> | undefined;
 };
 
-const connectionString =
-  process.env.DATABASE_URL ||
-  "postgres://postgres:12345@localhost:5432/karma-rahasya";
+const connectionString = env.DATABASE_URL;
 
 export const pool =
   globalForDb.pool ??
