@@ -22,6 +22,8 @@ export const LOCATIONS: CountryLocations[] = [
         name: "Tamil Nadu",
         cities: [
           "Chennai",
+          "Tiruvannamalai",
+          "Tiruppur",
           "Coimbatore",
           "Madurai",
           "Tiruchirappalli",
@@ -31,6 +33,7 @@ export const LOCATIONS: CountryLocations[] = [
           "Erode",
           "Thanjavur",
           "Kumbakonam",
+          "Kanchipuram",
         ],
       },
       {

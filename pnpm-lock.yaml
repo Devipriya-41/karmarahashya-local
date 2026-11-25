@@ -20,6 +20,9 @@ importers:
       ai:
         specifier: ^7.0.179
         version: 7.0.179(zod@4.6.7)
+      astronomy-engine:
+        specifier: ^2.1.19
+        version: 2.1.19
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -1517,6 +1520,9 @@ packages:
   ast-types@0.16.3:
     resolution: {integrity: sha512-FvWoWYfSCM6kRxCSH+MGLHIKKGRL6A6AW7Zek2O32REPQRdg131428uRTKMBYAeRd3XXAaHDS60Wpri7CdKDrA==}
     engines: {node: '>=4'}
+
+  astronomy-engine@2.1.19:
+    resolution: {integrity: sha512-8yWKNf7UeNbH458h3sAJ6ZgAjE5jTXp/mNNRFoC20j2SHwZIjAQeEsBB2Q3uCFRaTCCJRv33K2XhkhZQMXoX6w==}
 
   async-function@1.0.0:
     resolution: {integrity: sha512-hsU18Ae8CDTR6Kgu9DYf0EbCr/a5iGL0rytQDobUcdpYOKokk8LEjVphnXkDkgpi0wYVsqrXuP0bZxJaTqdgoA==}
@@ -4658,6 +4664,8 @@ snapshots:
   ast-types@0.16.3:
     dependencies:
       tslib: 2.9.1
+
+  astronomy-engine@2.1.19: {}
 
   async-function@1.0.0: {}
 

@@ -20,15 +20,31 @@ import {
 } from "lucide-react";
 
 interface SourceItem {
+  refId?: string;
   chunkId?: number | string;
   bookTitle?: string;
   documentTitle?: string;
+  filename?: string | null;
   author?: string | null;
   authority?: string | null;
   chapter?: string | null;
+  slokaRef?: string | null;
   page?: number;
   score: number;
   content: string;
+}
+
+interface ChartSummaryData {
+  native: { name: string; dob: string; tob: string; place: string };
+  astronomy: {
+    ayanamsa: string;
+    lagna: { rasi: string; degree: number; nakshatra: string; pada: number; lord: string };
+    planets: Record<
+      string,
+      { rasi: string; house: number; degree: number; nakshatra: string; pada: number; dignity: string }
+    >;
+  };
+  runningDasha: { mahadasha: string; antardasha: string; pratyantardasha: string; startDate: string; endDate: string };
 }
 
 interface ChatMessage {
@@ -36,11 +52,17 @@ interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   sources?: SourceItem[];
+  chartData?: ChartSummaryData;
   model?: string;
   isMock?: boolean;
 }
 
 const PRESET_QUERIES = [
+  {
+    label: "🪐 Birth Chart: Marriage & Career",
+    query:
+      "Name: Devipriya\nDate of Birth: 24 January 1997\nTime of Birth: 1:55 PM\nPlace of Birth: Tiruvannamalai, Tamil Nadu, India\nBased on these details, generate a detailed analysis of marriage and career prospects.",
+  },
   {
     label: "💼 Career & Vocation",
     query: "What combinations in the 10th house determine career success and executive vocation (Karmajīva)?",
@@ -69,7 +91,7 @@ export function RAGChat() {
       id: "welcome",
       role: "assistant",
       content:
-        "॥ ॐ गं गणपतये नमः ॥\n\nWelcome to **Karmarahasya**.\n\nHow can the classical Vedic scriptures guide you today? Ask any question about your career, marriage, health, or life path below.",
+        "॥ ॐ गं गणपतये नमः ॥\n\nWelcome to **Karmarahasya**.\n\nEnter your birth details (Name, Date of Birth, Time of Birth, Place of Birth) along with your questions—or ask any classical Jyotiṣa question below.",
     },
   ]);
   const [input, setInput] = React.useState("");
@@ -135,6 +157,7 @@ export function RAGChat() {
           role: "assistant",
           content: data.answer || "No response received.",
           sources: data.sources || [],
+          chartData: data.chartData,
           model: data.model,
           isMock: data.isMock,
         },
@@ -264,12 +287,25 @@ export function RAGChat() {
                       : "bg-background border border-border/60 text-foreground rounded-bl-xs shadow-xs"
                   }`}
                 >
+                  {msg.role === "assistant" && msg.chartData && (
+                    <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2.5 text-[11px] space-y-1">
+                      <div className="font-semibold text-amber-700 dark:text-amber-400">
+                        Calculated Chart · {msg.chartData.native.name} ({msg.chartData.native.dob} {msg.chartData.native.tob})
+                      </div>
+                      <div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
+                        <span>Lagna: <strong>{msg.chartData.astronomy.lagna.rasi}</strong> ({msg.chartData.astronomy.lagna.degree}°)</span>
+                        <span>Moon: <strong>{msg.chartData.astronomy.planets.Moon?.rasi}</strong> ({msg.chartData.astronomy.planets.Moon?.nakshatra})</span>
+                        <span>Daśā: <strong>{msg.chartData.runningDasha.mahadasha}–{msg.chartData.runningDasha.antardasha}</strong></span>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="whitespace-pre-wrap text-[13px] font-sans">
                     {msg.content}
                   </div>
 
-                  {/* Grounded Classical Sources */}
-                  {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
+                  {/* Grounded Classical Sources (shown for general Q&A, kept in backend for chart readings) */}
+                  {msg.role === "assistant" && !msg.chartData && msg.sources && msg.sources.length > 0 && (
                     <div className="mt-3 pt-3 border-t border-border/40">
                       <button
                         onClick={() => toggleSources(msg.id)}
@@ -293,21 +329,38 @@ export function RAGChat() {
                               key={idx}
                               className="p-2.5 rounded-lg bg-muted/30 border border-border/60 text-xs text-foreground/90 space-y-1 shadow-2xs"
                             >
-                              <div className="flex items-center justify-between font-medium">
+                              <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
                                 <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
                                   <FileText className="size-3" />
-                                  [Reference #{idx + 1}] {src.bookTitle || src.documentTitle || "Classical Text"}
+                                  [{src.refId || `REF-${idx + 1}`}] {src.bookTitle || src.documentTitle || "Classical Text"}
                                 </span>
-                                <Badge variant="secondary" className="text-[10px] h-5">
-                                  Page {src.page || 1}
-                                </Badge>
-                              </div>
-                              {src.author && (
-                                <div className="text-[10px] text-muted-foreground">
-                                  Author: {src.author} {src.chapter ? `| Chapter: ${src.chapter}` : ""}
+                                <div className="flex items-center gap-1.5">
+                                  {src.slokaRef && (
+                                    <Badge variant="outline" className="text-[10px] h-5">
+                                      {src.slokaRef}
+                                    </Badge>
+                                  )}
+                                  {src.filename && src.filename.endsWith(".pdf") ? (
+                                    <a
+                                      href={`/books/${encodeURIComponent(src.filename)}#page=${src.page || 1}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center rounded bg-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-foreground hover:underline"
+                                    >
+                                      Page {src.page || 1} ↗
+                                    </a>
+                                  ) : (
+                                    <Badge variant="secondary" className="text-[10px] h-5">
+                                      Page {src.page || 1}
+                                    </Badge>
+                                  )}
                                 </div>
-                              )}
-                              <p className="text-muted-foreground text-[11px] leading-relaxed line-clamp-3 italic">
+                              </div>
+                              <div className="text-[10px] text-muted-foreground">
+                                {src.author ? `Author: ${src.author}` : "Classical Authority"}
+                                {src.chapter ? ` | Chapter: ${src.chapter}` : ""}
+                              </div>
+                              <p className="text-muted-foreground text-[11px] leading-relaxed line-clamp-4 italic">
                                 &quot;{src.content}&quot;
                               </p>
                             </div>

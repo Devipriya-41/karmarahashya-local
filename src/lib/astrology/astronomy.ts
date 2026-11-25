@@ -1,3 +1,4 @@
+import * as Astronomy from "astronomy-engine";
 import {
   DignityLevel,
   Gender,
@@ -9,6 +10,7 @@ import {
   PlanetPosition,
   RasiSign,
   RunningDasha,
+  TransitSnapshot,
 } from "./types";
 
 export const RASI_NAMES: RasiSign[] = [
@@ -388,67 +390,273 @@ export function calculateUpapadaLagna(
   };
 }
 
+const DAYS_PER_YEAR = 365.2425;
+
+function normalizeDeg(deg: number): number {
+  return ((deg % 360) + 360) % 360;
+}
+
 /**
- * Calculates Vimśottarī Daśā
+ * Lahiri (Chitrapaksha) Ayanāṁśa in degrees for a given Astronomy.AstroTime.
+ */
+export function getLahiriAyanamsa(time: Astronomy.AstroTime): number {
+  return 23.8570833 + (time.ut / 365.25) * (50.288 / 3600);
+}
+
+/**
+ * Sidereal ecliptic longitude of a Graha at a given AstroTime.
+ */
+function getPlanetSiderealLongitude(
+  body: Astronomy.Body,
+  time: Astronomy.AstroTime,
+  ayanamsa: number
+): number {
+  if (body === Astronomy.Body.Sun) {
+    const pos = Astronomy.SunPosition(time);
+    return normalizeDeg(pos.elon - ayanamsa);
+  }
+  const vec = Astronomy.GeoVector(body, time, true);
+  const ecl = Astronomy.Ecliptic(vec);
+  return normalizeDeg(ecl.elon - ayanamsa);
+}
+
+function getMeanRahuSidereal(time: Astronomy.AstroTime, ayanamsa: number): number {
+  const T = time.ut / 36525.0;
+  const meanNodeTrop = normalizeDeg(
+    125.04452 - 1934.136261 * T + 0.0020708 * T * T + (T * T * T) / 450000
+  );
+  return normalizeDeg(meanNodeTrop - ayanamsa);
+}
+
+function getSiderealAscendant(
+  time: Astronomy.AstroTime,
+  latitude: number,
+  longitude: number,
+  ayanamsa: number
+): number {
+  const T = time.ut / 36525.0;
+  const gmstHours = Astronomy.SiderealTime(time);
+  const lstDeg = normalizeDeg(gmstHours * 15 + longitude);
+  const lstRad = (lstDeg * Math.PI) / 180;
+  const latRad = (latitude * Math.PI) / 180;
+  const epsDeg = 23.4392911 - 0.0130042 * T;
+  const epsRad = (epsDeg * Math.PI) / 180;
+
+  const y = Math.cos(lstRad);
+  const x = -(Math.sin(epsRad) * Math.tan(latRad) + Math.cos(epsRad) * Math.sin(lstRad));
+  const ascTrop = normalizeDeg((Math.atan2(y, x) * 180) / Math.PI);
+  return normalizeDeg(ascTrop - ayanamsa);
+}
+
+/**
+ * Calculates exact Vimśottarī Daśā (Mahādaśā, Antardaśā, Pratyantardaśā) for a target date.
  */
 export function calculateVimshottariDasha(
   moonLongitude: number,
-  dob: string
+  dob: string,
+  targetDate: Date = new Date()
 ): RunningDasha {
   const nakInfo = getNakshatraInfo(moonLongitude);
-  const nakshatraSpan = 13.333333; // 13° 20'
+  const nakshatraSpan = 360 / 27; // 13° 20'
   const elapsedFraction = nakInfo.degreeInNakshatra / nakshatraSpan;
   const balanceFraction = 1 - elapsedFraction;
 
   const startingLord = nakInfo.starLord;
-  const lordTotalYears = VIMSHOTTARI_YEARS[startingLord];
-  const balanceYears = lordTotalYears * balanceFraction;
+  const startIdx = DASHA_ORDER.indexOf(startingLord);
+  const birthMs = new Date(`${dob}T12:00:00Z`).getTime();
+  const targetMs = targetDate.getTime();
+  const elapsedYears = Math.max(0, (targetMs - birthMs) / (DAYS_PER_YEAR * 86400000));
 
-  const birthYear = new Date(dob).getFullYear();
-  const currentYear = new Date().getFullYear();
-  const age = Math.max(0, currentYear - birthYear);
+  // Walk Mahādaśā sequence (up to 120 years cycle)
+  let mahaLord: GrahaName = startingLord;
+  let mahaStartYears = 0;
+  let mahaEndYears = VIMSHOTTARI_YEARS[startingLord] * balanceFraction;
 
-  let accumulatedYears = balanceYears;
-  let currentLordIndex = DASHA_ORDER.indexOf(startingLord);
-  let activeMahaDasha = startingLord;
-
-  if (age <= balanceYears) {
-    activeMahaDasha = startingLord;
-  } else {
-    let remainingAge = age - balanceYears;
-    currentLordIndex = (currentLordIndex + 1) % 9;
-    while (remainingAge > 0) {
-      const nextLord = DASHA_ORDER[currentLordIndex];
-      const span = VIMSHOTTARI_YEARS[nextLord];
-      if (remainingAge <= span) {
-        activeMahaDasha = nextLord;
+  if (elapsedYears > mahaEndYears) {
+    let cursorYears = mahaEndYears;
+    for (let step = 1; step <= 18; step++) {
+      const lord = DASHA_ORDER[(startIdx + step) % 9];
+      const span = VIMSHOTTARI_YEARS[lord];
+      if (elapsedYears <= cursorYears + span) {
+        mahaLord = lord;
+        mahaStartYears = cursorYears;
+        mahaEndYears = cursorYears + span;
         break;
       }
-      remainingAge -= span;
-      currentLordIndex = (currentLordIndex + 1) % 9;
+      cursorYears += span;
     }
+  } else {
+    // Birth balance ends at mahaEndYears; full nominal start is before birth
+    mahaStartYears = mahaEndYears - VIMSHOTTARI_YEARS[startingLord];
   }
 
-  // Antardasha within Mahadasha
-  const mahaIndex = DASHA_ORDER.indexOf(activeMahaDasha);
-  const antarLord = DASHA_ORDER[(mahaIndex + 2) % 9];
-  const pratyantarLord = DASHA_ORDER[(mahaIndex + 4) % 9];
+  // Walk Antardaśā inside active Mahādaśā
+  const mahaFullSpan = VIMSHOTTARI_YEARS[mahaLord];
+  const mahaOrderIdx = DASHA_ORDER.indexOf(mahaLord);
+  let antarLord: GrahaName = mahaLord;
+  let antarStartYears = mahaStartYears;
+  let antarEndYears = mahaEndYears;
 
-  const now = new Date();
-  const future = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 365 * 1.5);
+  let aCursor = mahaStartYears;
+  for (let i = 0; i < 9; i++) {
+    const candidate = DASHA_ORDER[(mahaOrderIdx + i) % 9];
+    const antarSpan = (mahaFullSpan * VIMSHOTTARI_YEARS[candidate]) / 120;
+    if (elapsedYears <= aCursor + antarSpan || i === 8) {
+      antarLord = candidate;
+      antarStartYears = aCursor;
+      antarEndYears = aCursor + antarSpan;
+      break;
+    }
+    aCursor += antarSpan;
+  }
+
+  // Walk Pratyantardaśā inside active Antardaśā
+  const antarFullSpan = antarEndYears - antarStartYears;
+  const antarOrderIdx = DASHA_ORDER.indexOf(antarLord);
+  let pratyantarLord: GrahaName = antarLord;
+  let pCursor = antarStartYears;
+  for (let i = 0; i < 9; i++) {
+    const candidate = DASHA_ORDER[(antarOrderIdx + i) % 9];
+    const pSpan = (antarFullSpan * VIMSHOTTARI_YEARS[candidate]) / 120;
+    if (elapsedYears <= pCursor + pSpan || i === 8) {
+      pratyantarLord = candidate;
+      break;
+    }
+    pCursor += pSpan;
+  }
+
+  const startDate = new Date(birthMs + antarStartYears * DAYS_PER_YEAR * 86400000);
+  const endDate = new Date(birthMs + antarEndYears * DAYS_PER_YEAR * 86400000);
 
   return {
-    mahadasha: activeMahaDasha,
+    mahadasha: mahaLord,
     antardasha: antarLord,
     pratyantardasha: pratyantarLord,
-    startDate: now.toISOString().split("T")[0],
-    endDate: future.toISOString().split("T")[0],
+    startDate: startDate.toISOString().split("T")[0],
+    endDate: endDate.toISOString().split("T")[0],
   };
 }
 
 /**
- * Deterministic Vedic Astronomy Engine
- * Computes exact positions of Lagna, 9 Grahas, Māndi, and dignities.
+ * Computes sidereal Gochara (Jupiter & Saturn transits) for a target date relative to natal Lagna and Moon.
+ */
+export function calculateSiderealTransits(
+  targetDate: Date,
+  natalLagnaRasiIndex: number,
+  natalMoonRasiIndex: number,
+  natalSaturnRasi?: RasiSign
+): TransitSnapshot {
+  const time = Astronomy.MakeTime(targetDate);
+  const ayanamsa = getLahiriAyanamsa(time);
+  const jupLong = getPlanetSiderealLongitude(Astronomy.Body.Jupiter, time, ayanamsa);
+  const satLong = getPlanetSiderealLongitude(Astronomy.Body.Saturn, time, ayanamsa);
+
+  const jupRasiIdx = Math.floor(jupLong / 30);
+  const satRasiIdx = Math.floor(satLong / 30);
+  const satRasi = RASI_NAMES[satRasiIdx % 12];
+
+  return {
+    targetDate: targetDate.toISOString().split("T")[0],
+    jupiter: {
+      rasi: RASI_NAMES[jupRasiIdx % 12],
+      degree: Number((jupLong % 30).toFixed(2)),
+      houseFromLagna: ((jupRasiIdx - natalLagnaRasiIndex + 12) % 12) + 1,
+      houseFromMoon: ((jupRasiIdx - natalMoonRasiIndex + 12) % 12) + 1,
+    },
+    saturn: {
+      rasi: satRasi,
+      degree: Number((satLong % 30).toFixed(2)),
+      houseFromLagna: ((satRasiIdx - natalLagnaRasiIndex + 12) % 12) + 1,
+      houseFromMoon: ((satRasiIdx - natalMoonRasiIndex + 12) % 12) + 1,
+      isSaturnReturn: natalSaturnRasi ? satRasi === natalSaturnRasi : undefined,
+    },
+  };
+}
+
+/**
+ * Resolves common Indian and international birthplaces to latitude, longitude, and timezone offset.
+ */
+export function resolveBirthPlace(placeInput: string): {
+  place: string;
+  latitude: number;
+  longitude: number;
+  timezone: number;
+  matched: boolean;
+} {
+  const normalized = placeInput.toLowerCase();
+  const knownCities: Array<{
+    keys: string[];
+    label: string;
+    lat: number;
+    lon: number;
+    tz: number;
+  }> = [
+    { keys: ["tiruvannamalai", "thiruvannamalai"], label: "Tiruvannamalai, Tamil Nadu, India", lat: 12.2253, lon: 79.0747, tz: 5.5 },
+    { keys: ["tiruppur", "tirupur"], label: "Tiruppur, Tamil Nadu, India", lat: 11.1085, lon: 77.3411, tz: 5.5 },
+    { keys: ["chennai", "madras"], label: "Chennai, Tamil Nadu, India", lat: 13.0827, lon: 80.2707, tz: 5.5 },
+    { keys: ["coimbatore"], label: "Coimbatore, Tamil Nadu, India", lat: 11.0168, lon: 76.9558, tz: 5.5 },
+    { keys: ["madurai"], label: "Madurai, Tamil Nadu, India", lat: 9.9252, lon: 78.1198, tz: 5.5 },
+    { keys: ["tiruchirappalli", "trichy"], label: "Tiruchirappalli, Tamil Nadu, India", lat: 10.7905, lon: 78.7047, tz: 5.5 },
+    { keys: ["salem"], label: "Salem, Tamil Nadu, India", lat: 11.6643, lon: 78.146, tz: 5.5 },
+    { keys: ["tirunelveli"], label: "Tirunelveli, Tamil Nadu, India", lat: 8.7139, lon: 77.7567, tz: 5.5 },
+    { keys: ["vellore"], label: "Vellore, Tamil Nadu, India", lat: 12.9165, lon: 79.1325, tz: 5.5 },
+    { keys: ["erode"], label: "Erode, Tamil Nadu, India", lat: 11.341, lon: 77.7172, tz: 5.5 },
+    { keys: ["thanjavur", "tanjore"], label: "Thanjavur, Tamil Nadu, India", lat: 10.787, lon: 79.1378, tz: 5.5 },
+    { keys: ["kumbakonam"], label: "Kumbakonam, Tamil Nadu, India", lat: 10.9602, lon: 79.3845, tz: 5.5 },
+    { keys: ["kanchipuram"], label: "Kanchipuram, Tamil Nadu, India", lat: 12.8342, lon: 79.7036, tz: 5.5 },
+    { keys: ["karur"], label: "Karur, Tamil Nadu, India", lat: 10.9601, lon: 78.0766, tz: 5.5 },
+    { keys: ["dindigul"], label: "Dindigul, Tamil Nadu, India", lat: 10.3673, lon: 77.9803, tz: 5.5 },
+    { keys: ["nagercoil", "kanyakumari"], label: "Nagercoil, Tamil Nadu, India", lat: 8.1833, lon: 77.4119, tz: 5.5 },
+    { keys: ["hosur"], label: "Hosur, Tamil Nadu, India", lat: 12.7409, lon: 77.8253, tz: 5.5 },
+    { keys: ["cuddalore"], label: "Cuddalore, Tamil Nadu, India", lat: 11.748, lon: 79.7714, tz: 5.5 },
+    { keys: ["bengaluru", "bangalore"], label: "Bengaluru, Karnataka, India", lat: 12.9716, lon: 77.5946, tz: 5.5 },
+    { keys: ["mysuru", "mysore"], label: "Mysuru, Karnataka, India", lat: 12.2958, lon: 76.6394, tz: 5.5 },
+    { keys: ["hyderabad"], label: "Hyderabad, Telangana, India", lat: 17.385, lon: 78.4867, tz: 5.5 },
+    { keys: ["kochi", "cochin"], label: "Kochi, Kerala, India", lat: 9.9312, lon: 76.2673, tz: 5.5 },
+    { keys: ["thiruvananthapuram", "trivandrum"], label: "Thiruvananthapuram, Kerala, India", lat: 8.5241, lon: 76.9366, tz: 5.5 },
+    { keys: ["mumbai", "bombay"], label: "Mumbai, Maharashtra, India", lat: 19.076, lon: 72.8777, tz: 5.5 },
+    { keys: ["pune"], label: "Pune, Maharashtra, India", lat: 18.5204, lon: 73.8567, tz: 5.5 },
+    { keys: ["new delhi", "delhi"], label: "New Delhi, Delhi, India", lat: 28.6139, lon: 77.209, tz: 5.5 },
+    { keys: ["kolkata", "calcutta"], label: "Kolkata, West Bengal, India", lat: 22.5726, lon: 88.3639, tz: 5.5 },
+    { keys: ["ahmedabad"], label: "Ahmedabad, Gujarat, India", lat: 23.0225, lon: 72.5714, tz: 5.5 },
+    { keys: ["jaipur"], label: "Jaipur, Rajasthan, India", lat: 26.9124, lon: 75.7873, tz: 5.5 },
+    { keys: ["varanasi", "kashi"], label: "Varanasi, Uttar Pradesh, India", lat: 25.3176, lon: 82.9739, tz: 5.5 },
+    { keys: ["colombo"], label: "Colombo, Sri Lanka", lat: 6.9271, lon: 79.8612, tz: 5.5 },
+    { keys: ["singapore"], label: "Singapore", lat: 1.3521, lon: 103.8198, tz: 8.0 },
+    { keys: ["dubai"], label: "Dubai, UAE", lat: 25.2048, lon: 55.2708, tz: 4.0 },
+    { keys: ["london"], label: "London, UK", lat: 51.5072, lon: -0.1276, tz: 0.0 },
+    { keys: ["new york"], label: "New York, USA", lat: 40.7128, lon: -74.006, tz: -5.0 },
+    { keys: ["los angeles"], label: "Los Angeles, USA", lat: 34.0522, lon: -118.2437, tz: -8.0 },
+    { keys: ["toronto"], label: "Toronto, Canada", lat: 43.6532, lon: -79.3832, tz: -5.0 },
+    { keys: ["sydney"], label: "Sydney, Australia", lat: -33.8688, lon: 151.2093, tz: 10.0 },
+  ];
+
+  for (const city of knownCities) {
+    if (city.keys.some((k) => normalized.includes(k))) {
+      return {
+        place: placeInput.trim() || city.label,
+        latitude: city.lat,
+        longitude: city.lon,
+        timezone: city.tz,
+        matched: true,
+      };
+    }
+  }
+
+  // Fallback for India/Tamil Nadu if city isn't in lookup table
+  const isIndia = normalized.includes("india") || normalized.includes("tamil nadu");
+  return {
+    place: placeInput.trim() || "Chennai, Tamil Nadu, India",
+    latitude: isIndia ? 13.0827 : 13.0827,
+    longitude: isIndia ? 80.2707 : 80.2707,
+    timezone: 5.5,
+    matched: false,
+  };
+}
+
+/**
+ * Deterministic Vedic Astronomy Engine (powered by astronomy-engine + Lahiri Chitrapaksha Ayanāṁśa)
+ * Computes exact sidereal positions of Lagna, 9 Grahas, Māndi, dignities, Nīca-bhaṅga, and transits.
  */
 export function calculateAstronomicalData(
   native: NativeProfile
@@ -459,27 +667,37 @@ export function calculateAstronomicalData(
   planets: Record<GrahaName, PlanetPosition>;
   upapadaLagna: { rasi: RasiSign; house: number };
   runningDasha: RunningDasha;
+  transits: TransitSnapshot;
+  futureTransits: TransitSnapshot[];
+  neechaBhanga: Array<{
+    planet: GrahaName;
+    sign: RasiSign;
+    house: number;
+    reasons: string[];
+  }>;
 } {
-  // Hash seed from DOB, TOB, lat, lon for deterministic astronomy calculation
   const [year, month, day] = native.dob.split("-").map(Number);
-  const [hours, minutes] = native.tob.split(":").map(Number);
-  const timeVal = hours + minutes / 60;
+  const timeParts = native.tob.split(":").map(Number);
+  const hours = timeParts[0] || 0;
+  const minutes = timeParts[1] || 0;
+  const seconds = timeParts[2] || 0;
 
-  // Approximate Ascendant (Lagna) based on local time and sun position
-  const dayOfYear = Math.floor(
-    (Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 0)) / 24 / 60 / 60 / 1000
+  const tzHours = Number.isFinite(native.timezone) ? native.timezone : 5.5;
+  const utcMs =
+    Date.UTC(year, month - 1, day, hours, minutes, seconds) - tzHours * 3600 * 1000;
+  const birthDate = new Date(utcMs);
+  const time = Astronomy.MakeTime(birthDate);
+  const timePlus1h = Astronomy.MakeTime(new Date(utcMs + 3600 * 1000));
+
+  const lahiriAyanamsa = getLahiriAyanamsa(time);
+  const ayanamsaPlus1h = getLahiriAyanamsa(timePlus1h);
+
+  const lagnaLong = getSiderealAscendant(
+    time,
+    native.latitude,
+    native.longitude,
+    lahiriAyanamsa
   );
-  // Tropical Sun advances approx 0.9856 deg/day. Lahiri Ayanamsa is ~24 degrees
-  const sunTropicalLong = (dayOfYear * 0.9856 + 280) % 360;
-  const lahiriAyanamsa = 23.85 + (year - 1900) * 0.01397;
-  const sunSiderealLong = ((sunTropicalLong - lahiriAyanamsa) % 360 + 360) % 360;
-
-  // Lagna advances 360 deg in 24 hours (15 deg per hour) from sunrise (approx 6 AM)
-  const hoursFromSunrise = timeVal - 6;
-  const lagnaLong =
-    ((sunSiderealLong + hoursFromSunrise * 15 + native.longitude * 0.2) % 360 + 360) %
-    360;
-
   const lagnaRasiIndex = Math.floor(lagnaLong / 30);
   const lagnaDegree = Number((lagnaLong % 30).toFixed(2));
   const lagnaRasi = RASI_NAMES[lagnaRasiIndex % 12];
@@ -494,24 +712,31 @@ export function calculateAstronomicalData(
     lord: lagnesha,
   };
 
-  // Planetary Mean Longitudes with Classical Speeds
-  const julianDays =
-    (Date.UTC(year, month - 1, day, hours, minutes) - Date.UTC(2000, 0, 1, 12, 0)) /
-    86400000;
-
-  const planetBaseLongitudes: Record<GrahaName, number> = {
-    Sun: sunSiderealLong,
-    Moon: ((218.316 + 13.176396 * julianDays - lahiriAyanamsa) % 360 + 360) % 360,
-    Mars: ((355.433 + 0.524033 * julianDays - lahiriAyanamsa) % 360 + 360) % 360,
-    Mercury: ((sunSiderealLong + 18 + Math.sin(julianDays * 0.05) * 22) % 360 + 360) % 360,
-    Jupiter: ((34.351 + 0.083085 * julianDays - lahiriAyanamsa) % 360 + 360) % 360,
-    Venus: ((sunSiderealLong - 25 + Math.cos(julianDays * 0.03) * 35) % 360 + 360) % 360,
-    Saturn: ((50.077 + 0.033444 * julianDays - lahiriAyanamsa) % 360 + 360) % 360,
-    Rahu: ((125.04 - 0.05295 * julianDays - lahiriAyanamsa) % 360 + 360) % 360,
-    Ketu: ((125.04 - 0.05295 * julianDays - lahiriAyanamsa + 180) % 360 + 360) % 360,
+  const bodyMap: Partial<Record<GrahaName, Astronomy.Body>> = {
+    Sun: Astronomy.Body.Sun,
+    Moon: Astronomy.Body.Moon,
+    Mars: Astronomy.Body.Mars,
+    Mercury: Astronomy.Body.Mercury,
+    Jupiter: Astronomy.Body.Jupiter,
+    Venus: Astronomy.Body.Venus,
+    Saturn: Astronomy.Body.Saturn,
   };
 
-  // Build Planets Map
+  const rahuLong = getMeanRahuSidereal(time, lahiriAyanamsa);
+  const ketuLong = normalizeDeg(rahuLong + 180);
+
+  const planetBaseLongitudes: Record<GrahaName, number> = {
+    Sun: getPlanetSiderealLongitude(Astronomy.Body.Sun, time, lahiriAyanamsa),
+    Moon: getPlanetSiderealLongitude(Astronomy.Body.Moon, time, lahiriAyanamsa),
+    Mars: getPlanetSiderealLongitude(Astronomy.Body.Mars, time, lahiriAyanamsa),
+    Mercury: getPlanetSiderealLongitude(Astronomy.Body.Mercury, time, lahiriAyanamsa),
+    Jupiter: getPlanetSiderealLongitude(Astronomy.Body.Jupiter, time, lahiriAyanamsa),
+    Venus: getPlanetSiderealLongitude(Astronomy.Body.Venus, time, lahiriAyanamsa),
+    Saturn: getPlanetSiderealLongitude(Astronomy.Body.Saturn, time, lahiriAyanamsa),
+    Rahu: rahuLong,
+    Ketu: ketuLong,
+  };
+
   const planets: Record<GrahaName, PlanetPosition> = {} as Record<
     GrahaName,
     PlanetPosition
@@ -526,16 +751,20 @@ export function calculateAstronomicalData(
     const nakInfo = getNakshatraInfo(rawLong);
     const navamsaSign = getNavamsaSign(rawLong);
 
-    const isMahapurusha = [
-      "Mars",
-      "Mercury",
-      "Jupiter",
-      "Venus",
-      "Saturn",
-    ].includes(graha) && [1, 4, 7, 10].includes(house);
+    const isMahapurusha =
+      ["Mars", "Mercury", "Jupiter", "Venus", "Saturn"].includes(graha) &&
+      [1, 4, 7, 10].includes(house);
 
     const dignity = calculateDignity(graha, rasi, degreeInRasi, isMahapurusha);
     const specialAspects = calculateSpecialAspects(graha, house);
+
+    let isRetrograde = graha === "Rahu" || graha === "Ketu";
+    const body = bodyMap[graha];
+    if (body && graha !== "Sun" && graha !== "Moon") {
+      const nextLong = getPlanetSiderealLongitude(body, timePlus1h, ayanamsaPlus1h);
+      const delta = ((nextLong - rawLong + 540) % 360) - 180;
+      isRetrograde = delta < 0;
+    }
 
     planets[graha] = {
       rasi,
@@ -545,8 +774,9 @@ export function calculateAstronomicalData(
       nakshatra: nakInfo.nakshatra,
       pada: nakInfo.pada,
       starLord: nakInfo.starLord,
+      isRetrograde,
       navamsaRasi: navamsaSign,
-      maitriWithLagnesha: "Sama (Neutral)", // computed after lagnesha is located
+      maitriWithLagnesha: "Sama (Neutral)",
       specialAspectsOnHouses: specialAspects,
     };
   }
@@ -560,6 +790,87 @@ export function calculateAstronomicalData(
       lagneshaHouse,
       planets[graha].house
     );
+  }
+
+  // Detect Nīca-bhaṅga (Debilitation Cancellation)
+  const moonRasiIndex = RASI_NAMES.indexOf(planets.Moon.rasi);
+  const neechaBhanga: Array<{
+    planet: GrahaName;
+    sign: RasiSign;
+    house: number;
+    reasons: string[];
+  }> = [];
+
+  for (const graha of Object.keys(planets) as GrahaName[]) {
+    const p = planets[graha];
+    if (p.dignity !== "Nīca (Debilitated)") continue;
+
+    const reasons: string[] = [];
+    const debSignLord = RASI_LORDS[p.rasi];
+    const debSignLordPos = planets[debSignLord];
+    const exaltSign = EXALTATION_MAP[graha].sign;
+    const exaltSignLord = RASI_LORDS[exaltSign];
+    const exaltLordPos = planets[exaltSignLord];
+
+    const kendraFromLagna = [1, 4, 7, 10];
+    const houseFromMoon = (lordHouse: number) =>
+      ((lordHouse - planets.Moon.house + 12) % 12) + 1;
+
+    if (kendraFromLagna.includes(debSignLordPos.house)) {
+      reasons.push(
+        `Debilitation sign lord ${debSignLord} is in a Kendra (${debSignLordPos.house}th house) from Lagna.`
+      );
+    }
+    if (kendraFromLagna.includes(houseFromMoon(debSignLordPos.house))) {
+      reasons.push(
+        `Debilitation sign lord ${debSignLord} is in a Kendra from the Moon.`
+      );
+    }
+    if (
+      kendraFromLagna.includes(exaltLordPos.house) ||
+      kendraFromLagna.includes(houseFromMoon(exaltLordPos.house))
+    ) {
+      reasons.push(
+        `Exaltation sign lord ${exaltSignLord} (of ${exaltSign}) is in a Kendra from Lagna or Moon.`
+      );
+    }
+    if (exaltLordPos.specialAspectsOnHouses.includes(p.house)) {
+      reasons.push(
+        `Exaltation sign lord ${exaltSignLord} (of ${exaltSign}) aspects ${graha} in the ${p.house}th house.`
+      );
+    }
+    if (debSignLordPos.specialAspectsOnHouses.includes(p.house)) {
+      reasons.push(
+        `Debilitation sign lord ${debSignLord} aspects ${graha} in the ${p.house}th house.`
+      );
+    }
+    if (debSignLordPos.house === p.house) {
+      reasons.push(
+        `Debilitation sign lord ${debSignLord} is conjoined with ${graha} in ${p.rasi}.`
+      );
+    }
+    // Check if an exalted planet or planet whose exaltation sign is p.rasi conjoins it
+    for (const [otherName, otherPos] of Object.entries(planets)) {
+      const otherGraha = otherName as GrahaName;
+      if (otherGraha === graha) continue;
+      if (
+        otherPos.house === p.house &&
+        EXALTATION_MAP[otherGraha].sign === p.rasi
+      ) {
+        reasons.push(
+          `${otherGraha} (which exalts in ${p.rasi}) is conjoined with ${graha}.`
+        );
+      }
+    }
+
+    if (reasons.length > 0) {
+      neechaBhanga.push({
+        planet: graha,
+        sign: p.rasi,
+        house: p.house,
+        reasons,
+      });
+    }
   }
 
   // Classical Māndi Calculation
@@ -576,11 +887,35 @@ export function calculateAstronomicalData(
   const twelfthLordRasiIndex = RASI_NAMES.indexOf(planets[twelfthLord].rasi);
   const upapadaLagna = calculateUpapadaLagna(lagnaRasiIndex, twelfthLordRasiIndex);
 
-  // Vimśottarī Daśā
+  // Exact Vimśottarī Daśā for current date
+  const now = new Date();
   const runningDasha = calculateVimshottariDasha(
     planetBaseLongitudes.Moon,
-    native.dob
+    native.dob,
+    now
   );
+
+  // Current and 2026–2027 Gochara (Transit) Snapshots
+  const transits = calculateSiderealTransits(
+    now,
+    lagnaRasiIndex,
+    moonRasiIndex,
+    planets.Saturn.rasi
+  );
+  const futureTransits: TransitSnapshot[] = [
+    calculateSiderealTransits(
+      new Date("2026-12-01T12:00:00Z"),
+      lagnaRasiIndex,
+      moonRasiIndex,
+      planets.Saturn.rasi
+    ),
+    calculateSiderealTransits(
+      new Date("2027-06-15T12:00:00Z"),
+      lagnaRasiIndex,
+      moonRasiIndex,
+      planets.Saturn.rasi
+    ),
+  ];
 
   return {
     ayanamsa: `Lahiri (${lahiriAyanamsa.toFixed(2)}°)`,
@@ -589,5 +924,8 @@ export function calculateAstronomicalData(
     planets,
     upapadaLagna,
     runningDasha,
+    transits,
+    futureTransits,
+    neechaBhanga,
   };
 }

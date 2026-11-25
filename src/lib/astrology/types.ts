@@ -127,6 +127,23 @@ export interface AstrologicalDiagnostics {
   }>;
 }
 
+export interface TransitSnapshot {
+  targetDate: string;
+  jupiter: {
+    rasi: RasiSign;
+    degree: number;
+    houseFromLagna: number;
+    houseFromMoon: number;
+  };
+  saturn: {
+    rasi: RasiSign;
+    degree: number;
+    houseFromLagna: number;
+    houseFromMoon: number;
+    isSaturnReturn?: boolean;
+  };
+}
+
 export interface AstrologicalChartData {
   native: NativeProfile;
   astronomy: {
@@ -138,6 +155,14 @@ export interface AstrologicalChartData {
       rasi: RasiSign;
       house: number;
     };
+    transits?: TransitSnapshot;
+    futureTransits?: TransitSnapshot[];
+    neechaBhanga?: Array<{
+      planet: GrahaName;
+      sign: RasiSign;
+      house: number;
+      reasons: string[];
+    }>;
   };
   diagnostics: AstrologicalDiagnostics;
   runningDasha: RunningDasha;

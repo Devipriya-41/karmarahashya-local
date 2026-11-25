@@ -1,27 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Gender, NativeProfile } from "@/lib/astrology/types";
-import { calculateAstronomicalData } from "@/lib/astrology/astronomy";
+import {
+  calculateAstronomicalData,
+  resolveBirthPlace,
+} from "@/lib/astrology/astronomy";
 import { runDeepDiagnostics } from "@/lib/astrology/diagnostics";
 import { routeSeekerQuery } from "@/lib/astrology/routing";
 import { generateCanonicalPrediction } from "@/lib/rag/astrology-generator";
+import { generateChartGroundedPrediction } from "@/lib/rag/chart-prediction";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const {
-      name = "CHIDAKASHA BHAIRAVA",
-      gender = "male",
-      dob = "1987-02-18",
-      tob = "09:47:00",
-      place = "Chennai, Tamil Nadu, India",
-      latitude = 13.0827,
-      longitude = 80.2707,
-      timezone = 5.5,
-      firstQuery = "What does my career look like in the coming years?",
-      secondQuery = "Will I travel overseas for business?",
+      name = "Devipriya",
+      gender = "other",
+      dob = "1997-01-24",
+      tob = "13:55:00",
+      place = "Tiruvannamalai, Tamil Nadu, India",
+      latitude,
+      longitude,
+      timezone,
+      firstQuery = "Generate a detailed analysis of my career prospects.",
+      secondQuery = "Generate a detailed analysis of my marriage and relationship prospects.",
+      mode = "referenced",
     } = body;
 
     const firstName = name.trim().split(" ")[0] || "Seeker";
+    const resolved = resolveBirthPlace(place);
 
     const native: NativeProfile = {
       name,
@@ -29,13 +35,22 @@ export async function POST(req: NextRequest) {
       gender: gender as Gender,
       dob,
       tob,
-      place,
-      latitude: Number(latitude),
-      longitude: Number(longitude),
-      timezone: Number(timezone),
+      place: resolved.place,
+      latitude:
+        typeof latitude === "number" && Number.isFinite(latitude)
+          ? latitude
+          : resolved.latitude,
+      longitude:
+        typeof longitude === "number" && Number.isFinite(longitude)
+          ? longitude
+          : resolved.longitude,
+      timezone:
+        typeof timezone === "number" && Number.isFinite(timezone)
+          ? timezone
+          : resolved.timezone,
     };
 
-    // 1. Deterministic Astronomical Calculation
+    // 1. Deterministic Astronomical Calculation (astronomy-engine + Lahiri)
     const astro = calculateAstronomicalData(native);
 
     // 2. Deep Diagnostic & Relational Protocols
@@ -55,6 +70,9 @@ export async function POST(req: NextRequest) {
         mandi: astro.mandi,
         planets: astro.planets,
         upapadaLagna: astro.upapadaLagna,
+        transits: astro.transits,
+        futureTransits: astro.futureTransits,
+        neechaBhanga: astro.neechaBhanga,
       },
       diagnostics,
       runningDasha: astro.runningDasha,
@@ -70,15 +88,33 @@ export async function POST(req: NextRequest) {
       routedBhavas.push(routeSeekerQuery(secondQuery));
     }
 
-    // 4. End-to-End Prediction Generation & 31-Point QA Pipeline
-    const predictionPayload = await generateCanonicalPrediction(
+    if (mode === "canonical") {
+      const predictionPayload = await generateCanonicalPrediction(
+        chartData,
+        routedBhavas
+      );
+
+      return NextResponse.json({
+        success: true,
+        ...predictionPayload,
+      });
+    }
+
+    // 4. Default Reference-Grounded Chart RAG Prediction across all DB books
+    const combinedQuestion = [firstQuery, secondQuery].filter(Boolean).join("\n");
+    const grounded = await generateChartGroundedPrediction(
       chartData,
-      routedBhavas
+      combinedQuestion,
+      { topKPerQuery: 5, maxSources: 14 }
     );
 
     return NextResponse.json({
       success: true,
-      ...predictionPayload,
+      astrologyData: chartData,
+      routedBhavas,
+      answer: grounded.answer,
+      sources: grounded.sources,
+      model: grounded.model,
     });
   } catch (error: unknown) {
     const message =
