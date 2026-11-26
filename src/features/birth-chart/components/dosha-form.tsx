@@ -27,6 +27,9 @@ type FormValues = {
   country: string;
   state: string;
   city: string;
+  customCountry: string;
+  customState: string;
+  customCity: string;
 };
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
@@ -43,6 +46,9 @@ const INITIAL_VALUES: FormValues = {
   country: DEFAULT_COUNTRY,
   state: DEFAULT_STATE,
   city: DEFAULT_CITY,
+  customCountry: "",
+  customState: "",
+  customCity: "",
 };
 
 function pad(value: number) {
@@ -72,9 +78,10 @@ function todayAsIsoDate() {
   return `${pad(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-// Countries outside the curated state/city dataset still need selectable
-// dependent fields so the form remains usable and validation is unchanged.
-const FALLBACK_LOCATION = "Other";
+// "Other" is appended to every location select so users can enter a value that
+// is not covered by the curated dataset. The three fields are independent:
+// choosing "Other" never resets the other location fields.
+const OTHER_OPTION = "Other";
 
 function getCountryStates(country: string) {
   if (country === DEFAULT_COUNTRY) return DOSHA_INDIAN_STATES;
@@ -82,13 +89,67 @@ function getCountryStates(country: string) {
   const states = getStates(country);
   return states.length > 0
     ? states
-    : [{ name: FALLBACK_LOCATION, cities: [FALLBACK_LOCATION] }];
+    : [{ name: OTHER_OPTION, cities: [OTHER_OPTION] }];
 }
 
 function getCountryCities(country: string, state: string) {
   const cities =
     getCountryStates(country).find((entry) => entry.name === state)?.cities ?? [];
-  return cities.length > 0 ? cities : [FALLBACK_LOCATION];
+  return cities.length > 0 ? cities : [OTHER_OPTION];
+}
+
+// The option lists keep using the last regular selection as their source when
+// the parent field is set to "Other". That way switching a parent to "Other"
+// leaves the dependent dropdowns and their current values untouched.
+function getStateOptions(
+  country: string,
+  sourceCountry: string,
+  currentState: string
+) {
+  const base = getCountryStates(
+    country === OTHER_OPTION ? sourceCountry : country
+  );
+  const options = base.filter((entry) => entry.name !== OTHER_OPTION);
+
+  if (
+    currentState &&
+    currentState !== OTHER_OPTION &&
+    !options.some((entry) => entry.name === currentState)
+  ) {
+    options.unshift({ name: currentState, cities: [] });
+  }
+
+  options.push({ name: OTHER_OPTION, cities: [OTHER_OPTION] });
+  return options;
+}
+
+function getCityOptions(
+  country: string,
+  state: string,
+  sourceCountry: string,
+  sourceState: string,
+  currentCity: string
+) {
+  const resolvedCountry = country === OTHER_OPTION ? sourceCountry : country;
+  const resolvedState = state === OTHER_OPTION ? sourceState : state;
+  const options = getCountryCities(resolvedCountry, resolvedState).filter(
+    (city) => city !== OTHER_OPTION
+  );
+
+  if (
+    currentCity &&
+    currentCity !== OTHER_OPTION &&
+    !options.includes(currentCity)
+  ) {
+    options.unshift(currentCity);
+  }
+
+  options.push(OTHER_OPTION);
+  return options;
+}
+
+function resolveLocationValue(selected: string, custom: string) {
+  return selected === OTHER_OPTION ? custom.trim() : selected;
 }
 
 function validate(values: FormValues): FormErrors {
@@ -118,17 +179,59 @@ function validate(values: FormValues): FormErrors {
 
   if (!values.country) {
     errors.country = "Please select a country.";
+  } else if (
+    values.country === OTHER_OPTION &&
+    !values.customCountry.trim()
+  ) {
+    errors.customCountry = "Please enter your country name.";
   }
 
   if (!values.state) {
     errors.state = "Please select a state or province.";
+  } else if (values.state === OTHER_OPTION && !values.customState.trim()) {
+    errors.customState = "Please enter your state or province.";
   }
 
   if (!values.city) {
     errors.city = "Please select a city or town.";
+  } else if (values.city === OTHER_OPTION && !values.customCity.trim()) {
+    errors.customCity = "Please enter your city or town.";
   }
 
   return errors;
+}
+
+type DosaAnalysisInput = {
+  name: string;
+  dateOfBirth: string;
+  timeOfBirth: string;
+  gender: string;
+  country: string;
+  state: string;
+  city: string;
+};
+
+function buildAnalysisInput(values: FormValues): DosaAnalysisInput {
+  return {
+    name: values.name.trim(),
+    dateOfBirth: values.dateOfBirth,
+    timeOfBirth: values.timeOfBirth,
+    gender: values.gender,
+    country: resolveLocationValue(values.country, values.customCountry),
+    state: resolveLocationValue(values.state, values.customState),
+    city: resolveLocationValue(values.city, values.customCity),
+  };
+}
+
+function runDosaAnalysis(input: DosaAnalysisInput) {
+  // TODO: connect to the doṣa analysis service once it is available.
+  // `input` already carries the resolved country/state/city names, so a
+  // custom "Other" entry is never submitted literally.
+  return {
+    input,
+    message:
+      "Your details are complete and validated. Doṣa analysis is not connected in this build yet.",
+  };
 }
 
 export function DoshaForm() {
@@ -136,18 +239,35 @@ export function DoshaForm() {
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [status, setStatus] = React.useState<string | null>(null);
   const [isDatePickerOpen, setIsDatePickerOpen] = React.useState(false);
+  const [lastRegularCountry, setLastRegularCountry] =
+    React.useState(DEFAULT_COUNTRY);
+  const [lastRegularState, setLastRegularState] =
+    React.useState(DEFAULT_STATE);
 
   const closeDatePicker = React.useCallback(() => {
     setIsDatePickerOpen(false);
   }, []);
 
   const states = React.useMemo(
-    () => getCountryStates(values.country),
-    [values.country]
+    () => getStateOptions(values.country, lastRegularCountry, values.state),
+    [values.country, values.state, lastRegularCountry]
   );
   const cities = React.useMemo(
-    () => getCountryCities(values.country, values.state),
-    [values.country, values.state]
+    () =>
+      getCityOptions(
+        values.country,
+        values.state,
+        lastRegularCountry,
+        lastRegularState,
+        values.city
+      ),
+    [
+      values.country,
+      values.state,
+      values.city,
+      lastRegularCountry,
+      lastRegularState,
+    ]
   );
 
   const clearErrors = (fields: (keyof FormValues)[]) => {
@@ -168,6 +288,14 @@ export function DoshaForm() {
   };
 
   const handleCountryChange = (country: string) => {
+    // Selecting "Other" only reveals the custom country input; the state and
+    // city fields keep their current selections.
+    if (country === OTHER_OPTION) {
+      setValues((current) => ({ ...current, country }));
+      clearErrors(["country", "customCountry"]);
+      return;
+    }
+
     const nextStates = getCountryStates(country);
     const nextState = nextStates[0]?.name ?? "";
     const nextCities = getCountryCities(country, nextState);
@@ -178,18 +306,45 @@ export function DoshaForm() {
       state: nextState,
       city: nextCities[0] ?? "",
     }));
-    clearErrors(["country", "state", "city"]);
+    setLastRegularCountry(country);
+    if (nextState && nextState !== OTHER_OPTION) {
+      setLastRegularState(nextState);
+    }
+    clearErrors([
+      "country",
+      "customCountry",
+      "state",
+      "customState",
+      "city",
+      "customCity",
+    ]);
   };
 
   const handleStateChange = (state: string) => {
-    const nextCities = getCountryCities(values.country, state);
+    // Selecting "Other" only reveals the custom state input; the city field
+    // keeps its current selection.
+    if (state === OTHER_OPTION) {
+      setValues((current) => ({ ...current, state }));
+      clearErrors(["state", "customState"]);
+      return;
+    }
+
+    const sourceCountry =
+      values.country === OTHER_OPTION ? lastRegularCountry : values.country;
+    const nextCities = getCountryCities(sourceCountry, state);
 
     setValues((current) => ({
       ...current,
       state,
       city: nextCities[0] ?? "",
     }));
-    clearErrors(["state", "city"]);
+    setLastRegularState(state);
+    clearErrors(["state", "customState", "city", "customCity"]);
+  };
+
+  const handleCityChange = (city: string) => {
+    updateField("city", city);
+    clearErrors(["customCity"]);
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -204,12 +359,10 @@ export function DoshaForm() {
       return;
     }
 
-    // TODO: connect to the doṣa analysis service once it is available.
-    // This project does not currently expose a doṣa calculation API or
-    // function, so no analysis is computed or displayed here yet.
-    setStatus(
-      "Your details are complete and validated. Doṣa analysis is not connected in this build yet."
-    );
+    // Custom "Other" entries are resolved to the text the user typed before
+    // the values are handed to the analysis layer.
+    const { message } = runDosaAnalysis(buildAnalysisInput(values));
+    setStatus(message);
   };
 
   return (
@@ -353,12 +506,44 @@ export function DoshaForm() {
                   {country}
                 </option>
               ))}
+              <option value={OTHER_OPTION}>Other</option>
             </select>
             <ChevronDown className={SELECT_INDICATOR_CLASS} aria-hidden="true" />
           </div>
+          {values.country === OTHER_OPTION ? (
+            <input
+              id="dosha-custom-country"
+              name="customCountry"
+              type="text"
+              autoComplete="country-name"
+              required
+              aria-required="true"
+              aria-label="Country name"
+              aria-invalid={errors.customCountry ? true : undefined}
+              aria-describedby={
+                errors.customCountry ? "dosha-custom-country-error" : undefined
+              }
+              placeholder="Enter country name"
+              value={values.customCountry}
+              onChange={(event) =>
+                updateField("customCountry", event.target.value)
+              }
+              className={`mt-2 ${INPUT_CLASS} ${
+                errors.customCountry ? "border-[#C8321D]" : ""
+              }`}
+            />
+          ) : null}
           {errors.country ? (
             <p id="dosha-country-error" className="mt-1.5 text-xs text-[#C8321D]">
               {errors.country}
+            </p>
+          ) : null}
+          {errors.customCountry ? (
+            <p
+              id="dosha-custom-country-error"
+              className="mt-1.5 text-xs text-[#C8321D]"
+            >
+              {errors.customCountry}
             </p>
           ) : null}
         </div>
@@ -389,9 +574,40 @@ export function DoshaForm() {
             </select>
             <ChevronDown className={SELECT_INDICATOR_CLASS} aria-hidden="true" />
           </div>
+          {values.state === OTHER_OPTION ? (
+            <input
+              id="dosha-custom-state"
+              name="customState"
+              type="text"
+              autoComplete="address-level1"
+              required
+              aria-required="true"
+              aria-label="State or province"
+              aria-invalid={errors.customState ? true : undefined}
+              aria-describedby={
+                errors.customState ? "dosha-custom-state-error" : undefined
+              }
+              placeholder="Enter state or province"
+              value={values.customState}
+              onChange={(event) =>
+                updateField("customState", event.target.value)
+              }
+              className={`mt-2 ${INPUT_CLASS} ${
+                errors.customState ? "border-[#C8321D]" : ""
+              }`}
+            />
+          ) : null}
           {errors.state ? (
             <p id="dosha-state-error" className="mt-1.5 text-xs text-[#C8321D]">
               {errors.state}
+            </p>
+          ) : null}
+          {errors.customState ? (
+            <p
+              id="dosha-custom-state-error"
+              className="mt-1.5 text-xs text-[#C8321D]"
+            >
+              {errors.customState}
             </p>
           ) : null}
         </div>
@@ -409,7 +625,7 @@ export function DoshaForm() {
               aria-invalid={errors.city ? true : undefined}
               aria-describedby={errors.city ? "dosha-city-error" : undefined}
               value={values.city}
-              onChange={(event) => updateField("city", event.target.value)}
+              onChange={(event) => handleCityChange(event.target.value)}
               className={`${INPUT_CLASS} appearance-none pr-10 ${
                 errors.city ? "border-[#C8321D]" : ""
               }`}
@@ -422,9 +638,38 @@ export function DoshaForm() {
             </select>
             <ChevronDown className={SELECT_INDICATOR_CLASS} aria-hidden="true" />
           </div>
+          {values.city === OTHER_OPTION ? (
+            <input
+              id="dosha-custom-city"
+              name="customCity"
+              type="text"
+              autoComplete="address-level2"
+              required
+              aria-required="true"
+              aria-label="City or town"
+              aria-invalid={errors.customCity ? true : undefined}
+              aria-describedby={
+                errors.customCity ? "dosha-custom-city-error" : undefined
+              }
+              placeholder="Enter city or town"
+              value={values.customCity}
+              onChange={(event) => updateField("customCity", event.target.value)}
+              className={`mt-2 ${INPUT_CLASS} ${
+                errors.customCity ? "border-[#C8321D]" : ""
+              }`}
+            />
+          ) : null}
           {errors.city ? (
             <p id="dosha-city-error" className="mt-1.5 text-xs text-[#C8321D]">
               {errors.city}
+            </p>
+          ) : null}
+          {errors.customCity ? (
+            <p
+              id="dosha-custom-city-error"
+              className="mt-1.5 text-xs text-[#C8321D]"
+            >
+              {errors.customCity}
             </p>
           ) : null}
         </div>
