@@ -1,8 +1,12 @@
-import { GuruIntroductionSection } from "@/features/home/sections/guru-introduction-section";
+import {
+  GuruIntroductionSection,
+  JyotishaKnowledgeSection,
+} from "@/features/home/sections/guru-introduction-section";
 import { HeroSection } from "@/features/home/sections/hero-section";
-import { JyotishaKnowledgeSection } from "@/features/home/sections/jyotisha-knowledge-section";
-import { NitiShastraSection } from "@/features/home/sections/niti-shastra-section";
-import { SacredWindowSection } from "@/features/home/sections/sacred-window-section";
+import {
+  NitiShastraSection,
+  SacredWindowSection,
+} from "@/features/home/sections/sacred-window-section";
 import { VedangaJyotishaSection } from "@/features/home/sections/vedanga-jyotisha-section";
 import { HomeToolsTabs } from "@/features/home/components/home-tools-tabs";
 import { SecondaryNavigation } from "@/features/home/components/secondary-navigation";
@@ -27,7 +31,7 @@ export function HomePage() {
         </div>
       </div>
 
-      <div id="tools" className="scroll-mt-24">
+      <div className="scroll-mt-24">
         <HomeToolsTabs />
       </div>
       <span id="contact" aria-hidden="true" className="block scroll-mt-24" />

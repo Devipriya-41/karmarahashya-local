@@ -95,12 +95,17 @@ export async function POST(req: NextRequest) {
         content: s.content,
       }));
 
+      // Combine both answers for chat session persistence
+      const combinedAnswer = [prediction.answer1, prediction.answer2]
+        .filter(Boolean)
+        .join("\n\n");
+
       try {
         if (activeSessionId) {
           await db.insert(chatMessages).values({
             sessionId: activeSessionId,
             role: "assistant",
-            content: prediction.answer,
+            content: combinedAnswer,
             sources: mappedSources,
           });
         }
@@ -112,7 +117,7 @@ export async function POST(req: NextRequest) {
         success: true,
         sessionId: activeSessionId || null,
         isChartReading: true,
-        answer: prediction.answer,
+        answer: combinedAnswer,
         sources: mappedSources,
         chartData: prediction.chartData,
         model: prediction.model,

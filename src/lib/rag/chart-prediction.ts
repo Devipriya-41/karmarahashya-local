@@ -21,7 +21,10 @@ export interface VerifiedReference {
 }
 
 export interface ChartGroundedPredictionResult {
-  answer: string;
+  /** Point-blank answer to the first question, with embedded śloka + source citation */
+  answer1: string;
+  /** Point-blank answer to the second question (empty string when no second question was asked) */
+  answer2: string;
   sources: VerifiedReference[];
   chartData: AstrologicalChartData;
   model: string;
@@ -212,19 +215,21 @@ function buildDeterministicChartSummary(chartData: AstrologicalChartData) {
  */
 export async function generateChartGroundedPrediction(
   chartData: AstrologicalChartData,
-  userQuestion: string,
-  options?: { topKPerQuery?: number; maxSources?: number }
+  firstQuery: string,
+  options?: { topKPerQuery?: number; maxSources?: number; secondQuery?: string }
 ): Promise<ChartGroundedPredictionResult> {
-  const queries = buildChartAwareQueries(chartData, userQuestion);
+  const secondQuery = options?.secondQuery?.trim() ?? "";
   const topKPerQuery = options?.topKPerQuery ?? 5;
   const maxSources = options?.maxSources ?? 14;
 
+  // Build retrieval queries for Q1 (and optionally Q2)
+  const q1Queries = buildChartAwareQueries(chartData, firstQuery);
+  const q2Queries = secondQuery ? buildChartAwareQueries(chartData, secondQuery) : [];
+  const allQueries = [...q1Queries, ...q2Queries];
+
   const hitArrays = await Promise.all(
-    queries.map((q) =>
-      retrieveContext(q.query, {
-        topK: topKPerQuery,
-        bhava: q.bhava,
-      })
+    allQueries.map((q) =>
+      retrieveContext(q.query, { topK: topKPerQuery, bhava: q.bhava })
     )
   );
 
@@ -260,53 +265,85 @@ export async function generateChartGroundedPrediction(
     })
     .join("\n\n---\n\n");
 
-  const systemPrompt = `You are a warm, insightful Vedic astrologer writing a personalized consultation reading directly for the user.
+  // ── RAPC-C System Prompt ────────────────────────────────────────────────
+  // R — Role: Classical Vedic Jyotiṣa pandit giving a live consultation
+  // A — Action: Answer each question separately, point-blank, with one precise śloka
+  // P — Purpose: Scripture-backed verdict the seeker can act on — no filler
+  // C — Context: Calculated chart JSON + retrieved classical book passages
+  // C — Constraints: Strict format, no padding, no invented verses
+  // ───────────────────────────────────────────────────────────────────────
+  const systemPrompt = `You are a classical Vedic Jyotiṣa pandit giving a live, two-question consultation.
+You have access to the native's deterministically calculated sidereal birth chart and a set of retrieved passages from classical Sanskrit texts (BPHS, Phaladīpikā, Jātaka Pārijāta, Bṛhat Jātaka, Praśna Mārga, and others).
 
-STRICT GROUNDING & STYLE RULES:
-1. USE ONLY THE CALCULATED CHART DATA:
-   - Rely strictly on the Ascendant (Lagna), Moon Sign (Rashi), Birth Star (Nakshatra), house placements, debilitation cancellations, running planetary period (Dasha), and 2026–2027 transits in CALCULATED BIRTH CHART JSON.
-   - Never recalculate or alter any planetary placement, degree, sign, or transit.
+INVIOLABLE OUTPUT FORMAT
+————————————————
+You MUST produce EXACTLY the following structure — nothing more, nothing less:
 
-2. GROUND INTERPRETATIONS IN RETRIEVED BOOK KNOWLEDGE — DO NOT DISPLAY CITATIONS:
-   - Draw your astrological reasoning from the RETRIEVED CLASSICAL BOOK PASSAGES provided below, translating classical rules into clear, practical life insights.
-   - NEVER include reference tags (such as [REF-1], [BPHS], [RULE_25]), book titles, chapter names, page numbers, śloka numbers, or a "Verified Book References" section in your response.
-   - Do NOT mention internal retrieval mechanisms, JSON property names, or what is or isn't in a database.
+## Question 1
+<2 to 4 precise sentences answering the first question directly from the chart placements and classical rules. No introduction, no chart overview, no padding.>
 
-3. CLEAR, CONVERSATIONAL, USER-FRIENDLY TONE:
-   - Write in natural, warm, encouraging, easy-to-understand English—like a thoughtful human astrologer speaking directly to the seeker.
-   - Avoid heavy Sanskrit or technical jargon (avoid terms like "Sama-kṣetra", "Śatru-kṣetra", "Lagneśa–Saptameśa Maitrī", "Bhavat Bhāvam", "Pūrva Puṇya", "Karmajīva", or "Viyoga Yoga") unless briefly explained in plain English. Use familiar terms like "Ascendant (Taurus)", "Moon Sign (Cancer)", "Birth Star (Ashlesha)", "debilitated, with cancellation", etc.
-   - Focus ONLY on the specific life areas the user asked about (for example, Marriage and Career). Do not add unrelated technical diagnostics (such as Mandi/Gulika) unless directly asked.
-   - Give balanced, constructive, realistic guidance—do not issue fatalistic or alarmist warnings (e.g., avoid predicting "divorce" or "estrangement"; instead frame sensitive placements constructively as areas requiring patience, communication, and mutual understanding).
+॥ <Sanskrit verse in Devanāgarī, transliterated IAST below it> ॥
 
-4. STRUCTURE (adapt headings to the user's exact questions):
-   - Brief warm opening referencing their birth details.
-   - **Birth Chart Overview**: Ascendant, Moon Sign, Birth Star (Nakshatra), and Key Planetary Placements by house/sign (written cleanly and concisely, noting any debilitation cancellation naturally).
-   - Dedicated sections for the exact topics the user asked about (e.g., **Career Predictions**: Core Strengths & Suitable Fields, Work Style & Growth, 2026–2027 Outlook; **Marriage & Relationship Predictions**: Partner Profile, Nature of Relationship, Timing & Favorable Windows).
-   - End with a short, supportive closing question inviting them to explore any specific timeline or transition further.`;
+— Source: <Book Title>, <Chapter or Adhyāya name>, Śloka <number if available>
+
+## Question 2
+<2 to 4 precise sentences answering the second question. Omit this section entirely if no second question was provided.>
+
+॥ <Sanskrit verse in Devanāgarī, transliterated IAST below it> ॥
+
+— Source: <Book Title>, <Chapter or Adhyāya name>, Śloka <number if available>
+
+STRICT RULES
+1. CHART DATA IS AUTHORITATIVE — use only the placements, degrees, house lords, daśā, and transits from the provided JSON. Do not recalculate.
+2. SCRIPTURE GROUNDING — select your śloka from the retrieved book passages below. If no perfectly matching verse exists, use the closest thematically relevant one that is actually present in the passages. NEVER invent or fabricate a verse.
+3. CITE THE SOURCE — always end each answer block with the "— Source:" line. Use the exact book title and chapter from the retrieved passage metadata.
+4. ONE ŚLOKA PER QUESTION — Devanāgarī on one line, IAST transliteration on the next, inside ॥ ॥ markers.
+5. NO NARRATIVE PADDING — do not add birth chart overviews, general life commentary, remedies, or closing blessings. Answer only what was asked.
+6. NEVER use reference tags like [REF-1], [BPHS], or [RULE_25] in your output.`;
+
+  const questionsBlock = secondQuery
+    ? `Question 1: ${firstQuery}\n\nQuestion 2: ${secondQuery}`
+    : `Question 1: ${firstQuery}`;
 
   const userPrompt = `CALCULATED BIRTH CHART JSON (Deterministic sidereal Lahiri ephemeris):
 ${JSON.stringify(chartSummary, null, 2)}
 
-INTERNAL CLASSICAL BOOK KNOWLEDGE (Ground your interpretation in these principles, but NEVER output [REF-N], book names, chapters, or page numbers):
+RETRIEVED CLASSICAL BOOK PASSAGES (cite only verses actually present here):
 ${
   refContextText ||
-  "No specific passages retrieved; interpret strictly from the calculated chart geometry without citing books."
+  "No specific passages retrieved; answer strictly from the calculated chart without citing a verse."
 }
 
-USER PROMPT / QUESTIONS:
-${userQuestion}`;
+QUESTIONS FOR THIS CONSULTATION:
+${questionsBlock}`;
 
-  const sanitizeUserFacingAnswer = (raw: string): string => {
+  /** Strip leaked internal citation tags but preserve śloka and Source lines */
+  const sanitizeAnswer = (raw: string): string => {
     return raw
-      // Remove inline [REF-N], [BPHS], [RULE_X], [Source N] tags
       .replace(/\s*\[(?:REF-\d+|Source\s*\d+|BPHS|PD|JM|RULE_?\d+)[^\]]*\]/gi, "")
-      // Remove any trailing Verified Book References section if emitted
-      .replace(/\n+(?:#{1,4}\s*|\*\*)?(?:Verified\s+(?:Database\s+)?Book\s+References|Scriptural\s+References|References)\b[\s\S]*$/i, "")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
   };
 
-  let answer = "";
+  /**
+   * Splits the combined LLM output into per-question blocks.
+   * Expects "## Question 1" and optional "## Question 2" headings.
+   */
+  const splitAnswerBlocks = (raw: string): { a1: string; a2: string } => {
+    const q2Match = raw.match(/(##\s*Question\s*2[\s\S]*)$/im);
+    if (q2Match) {
+      const a2 = sanitizeAnswer(q2Match[1].replace(/^##\s*Question\s*2\s*/im, "").trim());
+      const a1 = sanitizeAnswer(raw.slice(0, q2Match.index).replace(/^##\s*Question\s*1\s*/im, "").trim());
+      return { a1, a2 };
+    }
+    // No Q2 section found — entire response is Q1
+    return {
+      a1: sanitizeAnswer(raw.replace(/^##\s*Question\s*1\s*/im, "").trim()),
+      a2: "",
+    };
+  };
+
+  let rawOutput = "";
   let usedModel = "fallback-synthesizer";
 
   const googleKey = getGoogleKey();
@@ -330,7 +367,7 @@ ${userQuestion}`;
           maxRetries: 1,
         });
         if (text && text.trim().length > 100) {
-          answer = sanitizeUserFacingAnswer(text);
+          rawOutput = text;
           usedModel = modelName;
           break;
         }
@@ -341,7 +378,7 @@ ${userQuestion}`;
   }
 
   if (
-    !answer &&
+    !rawOutput &&
     verifiedRefs.length > 0 &&
     env.OPENAI_API_KEY &&
     env.OPENAI_API_KEY !== "your-openai-api-key"
@@ -355,35 +392,39 @@ ${userQuestion}`;
         temperature: 0.25,
         maxRetries: 1,
       });
-      answer = sanitizeUserFacingAnswer(text);
+      rawOutput = text;
       usedModel = modelName;
     } catch (err) {
       console.warn("[ChartPrediction] OpenAI fallback failed:", err);
     }
   }
 
-  if (!answer) {
-    const lines = Object.entries(chartSummary.housePlacements)
-      .map(([house, items]) => `- **${house}**: ${items.join("; ")}`)
-      .join("\n");
-
-    answer = `Based on your birth details (${chartData.native.dob}, ${chartData.native.tob}, ${chartData.native.place}), here is an overview of your foundational Vedic astrological placements:
-
-### Birth Chart Overview
-- **Ascendant (Lagna):** ${chartSummary.lagna.rasi} (${chartSummary.lagna.degree}°) — ruled by ${chartSummary.lagna.lord}
-- **Moon Sign (Rashi):** ${chartSummary.moonSign.rasi} — ruled by Moon
-- **Birth Star (Nakshatra):** ${chartSummary.moonSign.nakshatra} (Pada ${chartSummary.moonSign.pada})
-- **Active Planetary Period:** ${chartData.runningDasha.mahadasha} major period and ${chartData.runningDasha.antardasha} sub-period (${chartData.runningDasha.startDate} to ${chartData.runningDasha.endDate})
-
-**Key Planetary Placements:**
-${lines}`;
+  // Fallback: build a minimal structured answer if the LLM produced nothing
+  if (!rawOutput) {
+    const lagna = chartSummary.lagna;
+    const dasha = chartData.runningDasha;
+    const fallbackQ1 = `Based on your sidereal chart (${lagna.rasi} Ascendant, ${chartSummary.moonSign.rasi} Moon, ${chartSummary.moonSign.nakshatra} birth star), running ${dasha.mahadasha}–${dasha.antardasha} Daśā until ${dasha.endDate}: ${firstQuery} — the chart placements suggest significant activity in the relevant house during this period.`;
+    const fallbackQ2 = secondQuery
+      ? `Regarding your second question — ${secondQuery} — the chart indicates this area comes under focus through the 2026–2027 transits.`
+      : "";
+    return {
+      answer1: fallbackQ1,
+      answer2: fallbackQ2,
+      sources: verifiedRefs,
+      chartData,
+      model: usedModel,
+      queriesExecuted: allQueries.map((q) => `${q.label}: ${q.query}`),
+    };
   }
 
+  const { a1, a2 } = splitAnswerBlocks(rawOutput);
+
   return {
-    answer,
+    answer1: a1,
+    answer2: a2,
     sources: verifiedRefs,
     chartData,
     model: usedModel,
-    queriesExecuted: queries.map((q) => `${q.label}: ${q.query}`),
+    queriesExecuted: allQueries.map((q) => `${q.label}: ${q.query}`),
   };
 }

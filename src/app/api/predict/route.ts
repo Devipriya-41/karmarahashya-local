@@ -74,6 +74,8 @@ const AstrologicalPayloadSchema = z.object({
     first_query: z.string().min(1, "first_query is required"),
     second_query: z.string().optional(),
   }),
+  /** When set to "prasna", answers are concise point-blank with mandatory ślokaḥ. */
+  mode: z.enum(["prasna", "full"]).optional(),
 });
 
 const GURUJI_PITRU_DOSHA_GUIDANCE = `As per Guruji's guidance — Pitṛ and Kula Devatā are the very foundation of one's life. Since you have Pitṛ Doṣa, Kula Devatā also will stop its blessings towards you. Now, if your Jātaka is a 12-storeyed building, it lacks the very foundation of it. So, instead of following the internet guidance or temple priests' guidance or the internet tantrikas' / aghoris' guidance — trace back the practice of how your Kula (clan / caste) worships Pitṛ and exactly without changing even 1 degree, do Pitṛ Tarpaṇa / offer Bali. Then, after a year — you shall approach our Guruji with this history for Praśna Jyotiṣam for all your questions. Until then — no answer will remain certain for your questions and so, we don't do.
@@ -103,6 +105,16 @@ Follow these inviolable master rules:
 5. SACRED INVOCATIONS & CLOSING:
    - Opening: ॥ ॐ गं गणपतये नमः ॥
    - Closing: We wish you all the best, May Kālikā bless you!`;
+
+/** Extra constraint injected when mode === "prasna" — point-blank, one question at a time. */
+const PRASNA_ADDENDUM = `
+
+6. PRASNA VEDHA RULE (MANDATORY):
+   - You are answering ONE question from the Praśna Jyotiṣa two-question Vedha consultation.
+   - Your answer MUST be direct and point-blank — maximum 5 sentences of prose.
+   - You MUST include exactly ONE Sanskrit ślokaḥ in Devanāgarī followed by its Roman IAST transliteration, under the ॥ संस्कृत श्लोकः ॥ banner.
+   - Do NOT pad the answer with generic background. Every sentence must address the question directly.
+   - After the ślokaḥ, state the astrological verdict in plain language first, then the nuance.`;
 
 export async function POST(req: NextRequest) {
   try {
@@ -208,6 +220,12 @@ export async function POST(req: NextRequest) {
         : ""
     }`;
 
+    // Inject Praśna addendum when mode === "prasna"
+    const systemPrompt =
+      payload.mode === "prasna"
+        ? MODULE_VI_SYSTEM_PROMPT + PRASNA_ADDENDUM
+        : MODULE_VI_SYSTEM_PROMPT;
+
     // 5. Generate with Gemini (primary) with OpenAI fallback
     let generatedAnswer = "";
     const googleKey =
@@ -218,7 +236,7 @@ export async function POST(req: NextRequest) {
         const google = createGoogleGenerativeAI({ apiKey: googleKey });
         const { text } = await generateText({
           model: google(env.GOOGLE_CHAT_MODEL || "gemini-2.5-flash"),
-          system: MODULE_VI_SYSTEM_PROMPT,
+          system: systemPrompt,
           prompt: userPrompt,
           temperature: 0.2,
         });
@@ -232,7 +250,7 @@ export async function POST(req: NextRequest) {
       try {
         const { text } = await generateText({
           model: openai(env.OPENAI_CHAT_MODEL || "gpt-4o-mini"),
-          system: MODULE_VI_SYSTEM_PROMPT,
+          system: systemPrompt,
           prompt: userPrompt,
           temperature: 0.2,
         });
@@ -294,6 +312,11 @@ export async function POST(req: NextRequest) {
       console.warn("[Predict] DB persistence skipped:", dbErr);
     }
 
+    // Deduplicated book titles for Praśna source display
+    const sourceBooks = Array.from(
+      new Map(hits.map((h) => [h.bookTitle, { bookTitle: h.bookTitle, authority: h.authority }])).values()
+    );
+
     return NextResponse.json({
       success: true,
       sessionId,
@@ -306,6 +329,7 @@ export async function POST(req: NextRequest) {
         authority: h.authority,
         score: h.score,
       })),
+      sourceBooks,
       routedBhavas: targetBhavas,
       validation,
     });

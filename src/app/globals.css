@@ -128,3 +128,25 @@
     @apply font-sans;
   }
 }
+
+.time-picker-input {
+  color-scheme: light;
+}
+
+.time-picker-input::-webkit-calendar-picker-indicator {
+  display: none;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.dosha-state-select option {
+  color: #30231e;
+  background-color: #ffffff;
+}
+
+.dosha-state-select option:checked,
+.dosha-state-select option:hover {
+  color: #2f6b4f;
+  background-color: #d8e5d9;
+}

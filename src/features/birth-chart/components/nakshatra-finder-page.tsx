@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import { ChevronDown } from "lucide-react";
-import {
-  getCities,
-  getStates,
-  LOCATIONS,
-} from "@/features/birth-chart/data/locations";
+import { DatePickerField } from "@/features/compatibility/components/date-picker-field";
+import { TimePickerField } from "@/features/compatibility/components/time-picker-field";
+import { COUNTRY_NAMES } from "@/features/birth-chart/data/countries";
+import { DOSHA_INDIAN_STATES } from "@/features/birth-chart/data/dosha-indian-states";
+import { getCities, getStates } from "@/features/birth-chart/data/locations";
 
 type FormValues = {
   name: string;
@@ -14,20 +14,80 @@ type FormValues = {
   dateOfBirth: string;
   timeOfBirth: string;
   country: string;
+  customCountry: string;
   state: string;
+  customState: string;
   city: string;
+  customCity: string;
 };
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
+
+const DEFAULT_COUNTRY = "India";
+const DEFAULT_STATE = "Tamil Nadu";
+const DEFAULT_CITY = "Chennai";
+const OTHER_COUNTRY = "Other";
+const OTHER_STATE = "Other State / Province";
+const OTHER_CITY = "Other";
+const FALLBACK_CITY = OTHER_CITY;
+const TAMIL_NADU_DISTRICTS = [
+  "Ariyalur",
+  "Chengalpattu",
+  "Chennai",
+  "Coimbatore",
+  "Cuddalore",
+  "Dharmapuri",
+  "Dindigul",
+  "Erode",
+  "Kallakurichi",
+  "Kanchipuram",
+  "Kanniyakumari",
+  "Karur",
+  "Krishnagiri",
+  "Madurai",
+  "Mayiladuthurai",
+  "Nagapattinam",
+  "Namakkal",
+  "Nilgiris",
+  "Perambalur",
+  "Pudukkottai",
+  "Ramanathapuram",
+  "Ranipet",
+  "Salem",
+  "Sivaganga",
+  "Tenkasi",
+  "Thanjavur",
+  "Theni",
+  "Thoothukudi",
+  "Tiruchirappalli",
+  "Tirunelveli",
+  "Tirupattur",
+  "Tiruppur",
+  "Tiruvallur",
+  "Tiruvannamalai",
+  "Tiruvarur",
+  "Vellore",
+  "Viluppuram",
+  "Virudhunagar",
+] as const;
+const COUNTRY_OPTIONS = [
+  ...COUNTRY_NAMES.filter((country) => country !== OTHER_COUNTRY),
+  OTHER_COUNTRY,
+];
+const GOLD_ICON_CLASS =
+  "absolute right-3 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center text-[#D9A94F] transition-colors hover:text-[#C8321D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9A94F]";
 
 const INITIAL_VALUES: FormValues = {
   name: "",
   gender: "",
   dateOfBirth: "",
   timeOfBirth: "",
-  country: "India",
-  state: "Tamil Nadu",
-  city: "Chennai",
+  country: DEFAULT_COUNTRY,
+  customCountry: "",
+  state: DEFAULT_STATE,
+  customState: "",
+  city: DEFAULT_CITY,
+  customCity: "",
 };
 
 const LABEL_CLASS =
@@ -35,11 +95,75 @@ const LABEL_CLASS =
 const INPUT_CLASS =
   "h-[50px] w-full rounded-[4px] border border-[#D8E5D9] bg-white px-3 text-sm text-[#30231E] outline-none transition-colors focus-visible:border-[#C8321D] focus-visible:ring-2 focus-visible:ring-[#C8321D]/20";
 
-function todayAsDateInputValue() {
+function pad(value: number) {
+  return String(value).padStart(2, "0");
+}
+
+function isRealDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(0);
+  parsed.setHours(0, 0, 0, 0);
+  parsed.setFullYear(year, month - 1, day);
+
+  return (
+    parsed.getFullYear() === year &&
+    parsed.getMonth() === month - 1 &&
+    parsed.getDate() === day
+  );
+}
+
+function todayAsIsoDate() {
   const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
+  return `${pad(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function getLocationStates(country: string, currentState = ""): string[] {
+  if (country === DEFAULT_COUNTRY) {
+    return [
+      ...DOSHA_INDIAN_STATES.map((state) => state.name),
+      OTHER_STATE,
+    ];
+  }
+  if (country === OTHER_COUNTRY) {
+    return currentState
+      ? [...new Set([currentState, OTHER_STATE])]
+      : [OTHER_STATE];
+  }
+
+  return [...new Set([...getStates(country).map((state) => state.name), OTHER_STATE])];
+}
+
+function getLocationCities(
+  country: string,
+  state: string,
+  currentCity = ""
+): string[] {
+  const withCurrentCity = (options: string[]) =>
+    [
+      ...new Set([
+        ...options,
+        ...(currentCity ? [currentCity] : []),
+        FALLBACK_CITY,
+      ]),
+    ];
+
+  if (state === OTHER_STATE) return withCurrentCity([]);
+
+  if (country === DEFAULT_COUNTRY && state === DEFAULT_STATE) {
+    return withCurrentCity([...TAMIL_NADU_DISTRICTS]);
+  }
+
+  const cities =
+    country === DEFAULT_COUNTRY
+      ? DOSHA_INDIAN_STATES.find((entry) => entry.name === state)?.cities ?? []
+      : getCities(country, state);
+
+  return withCurrentCity(cities);
 }
 
 function validate(values: FormValues): FormErrors {
@@ -55,13 +179,10 @@ function validate(values: FormValues): FormErrors {
 
   if (!values.dateOfBirth) {
     errors.dateOfBirth = "Please enter your date of birth.";
-  } else if (!/^\d{4}-\d{2}-\d{2}$/.test(values.dateOfBirth)) {
+  } else if (!isRealDate(values.dateOfBirth)) {
     errors.dateOfBirth = "Please enter a valid date of birth.";
-  } else if (
-    Number.isNaN(new Date(`${values.dateOfBirth}T00:00:00`).getTime()) ||
-    values.dateOfBirth > todayAsDateInputValue()
-  ) {
-    errors.dateOfBirth = "Please enter a valid date that is not in the future.";
+  } else if (values.dateOfBirth > todayAsIsoDate()) {
+    errors.dateOfBirth = "Date of birth cannot be in the future.";
   }
 
   if (
@@ -73,14 +194,20 @@ function validate(values: FormValues): FormErrors {
 
   if (!values.country) {
     errors.country = "Please select a country.";
+  } else if (values.country === OTHER_COUNTRY && !values.customCountry.trim()) {
+    errors.customCountry = "Please enter a country name.";
   }
 
   if (!values.state) {
     errors.state = "Please select a state or province.";
+  } else if (values.state === OTHER_STATE && !values.customState.trim()) {
+    errors.customState = "Please enter a state or province name.";
   }
 
   if (!values.city) {
     errors.city = "Please select a city or town.";
+  } else if (values.city === OTHER_CITY && !values.customCity.trim()) {
+    errors.customCity = "Please enter a city or town.";
   }
 
   return errors;
@@ -90,11 +217,19 @@ export function NakshatraFinderPage() {
   const [values, setValues] = React.useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [status, setStatus] = React.useState<string | null>(null);
+  const [isDatePickerOpen, setIsDatePickerOpen] = React.useState(false);
 
-  const states = React.useMemo(() => getStates(values.country), [values.country]);
-  const cities = React.useMemo(
-    () => getCities(values.country, values.state),
+  const closeDatePicker = React.useCallback(() => {
+    setIsDatePickerOpen(false);
+  }, []);
+
+  const states = React.useMemo(
+    () => getLocationStates(values.country, values.state),
     [values.country, values.state]
+  );
+  const cities = React.useMemo(
+    () => getLocationCities(values.country, values.state, values.city),
+    [values.country, values.state, values.city]
   );
 
   const clearErrors = (fields: (keyof FormValues)[]) => {
@@ -116,32 +251,52 @@ export function NakshatraFinderPage() {
   };
 
   const handleCountryChange = (country: string) => {
-    const nextStates = getStates(country);
-    const state = nextStates[0]?.name ?? "";
-    const citiesForState = getCities(country, state);
+    if (country === OTHER_COUNTRY) {
+      setValues((current) => ({ ...current, country }));
+      clearErrors(["country", "customCountry"]);
+      return;
+    }
+
+    const nextStates = getLocationStates(country);
+    const nextState =
+      nextStates.find((state) => state !== OTHER_STATE) ?? OTHER_STATE;
+    const nextCities = getLocationCities(country, nextState);
 
     setValues((current) => ({
       ...current,
       country,
-      state,
-      city: citiesForState[0] ?? "",
+      state: nextState,
+      city: nextCities[0] ?? FALLBACK_CITY,
     }));
-    clearErrors(["country", "state", "city"]);
+    clearErrors([
+      "country",
+      "customCountry",
+      "state",
+      "customState",
+      "city",
+      "customCity",
+    ]);
   };
 
   const handleStateChange = (state: string) => {
-    const citiesForState = getCities(values.country, state);
+    const nextCities = getLocationCities(values.country, state);
 
     setValues((current) => ({
       ...current,
       state,
-      city: citiesForState[0] ?? "",
+      city: nextCities[0] ?? FALLBACK_CITY,
     }));
-    clearErrors(["state", "city"]);
+    clearErrors(["state", "customState", "city", "customCity"]);
+  };
+
+  const handleCityChange = (city: string) => {
+    setValues((current) => ({ ...current, city }));
+    clearErrors(["city", "customCity"]);
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    closeDatePicker();
 
     const nextErrors = validate(values);
     setErrors(nextErrors);
@@ -263,24 +418,23 @@ export function NakshatraFinderPage() {
               <label htmlFor="nakshatra-dateOfBirth" className={LABEL_CLASS}>
                 Date of Birth <span className="text-[#C8321D]">*</span>
               </label>
-              <input
+              <DatePickerField
                 id="nakshatra-dateOfBirth"
-                name="dateOfBirth"
-                type="date"
-                autoComplete="bday"
-                required
-                aria-required="true"
-                aria-invalid={errors.dateOfBirth ? true : undefined}
-                aria-describedby={
+                personLabel="your"
+                inputName="dateOfBirth"
+                isoValue={values.dateOfBirth}
+                invalid={Boolean(errors.dateOfBirth)}
+                describedBy={
                   errors.dateOfBirth ? "nakshatra-dateOfBirth-error" : undefined
                 }
-                value={values.dateOfBirth}
-                onChange={(event) =>
-                  updateField("dateOfBirth", event.target.value)
-                }
-                className={`${INPUT_CLASS} ${
+                isOpen={isDatePickerOpen}
+                onOpen={() => setIsDatePickerOpen(true)}
+                onClose={closeDatePicker}
+                onChange={(iso) => updateField("dateOfBirth", iso)}
+                inputClassName={`${INPUT_CLASS} pr-11 ${
                   errors.dateOfBirth ? "border-[#C8321D]" : ""
                 }`}
+                iconClassName={GOLD_ICON_CLASS}
               />
               {renderError("dateOfBirth")}
             </div>
@@ -289,21 +443,18 @@ export function NakshatraFinderPage() {
               <label htmlFor="nakshatra-timeOfBirth" className={LABEL_CLASS}>
                 Time of Birth (Optional)
               </label>
-              <input
+              <TimePickerField
                 id="nakshatra-timeOfBirth"
-                name="timeOfBirth"
-                type="time"
-                aria-invalid={errors.timeOfBirth ? true : undefined}
-                aria-describedby={
+                personLabel="your"
+                inputName="timeOfBirth"
+                value={values.timeOfBirth}
+                invalid={Boolean(errors.timeOfBirth)}
+                describedBy={
                   errors.timeOfBirth ? "nakshatra-timeOfBirth-error" : undefined
                 }
-                value={values.timeOfBirth}
-                onChange={(event) =>
-                  updateField("timeOfBirth", event.target.value)
-                }
-                className={`${INPUT_CLASS} ${
-                  errors.timeOfBirth ? "border-[#C8321D]" : ""
-                }`}
+                onChange={(value) => updateField("timeOfBirth", value)}
+                inputClassName={`${INPUT_CLASS} pr-11`}
+                iconColorClassName="text-[#D9A94F]"
               />
               {renderError("timeOfBirth")}
             </div>
@@ -314,37 +465,106 @@ export function NakshatraFinderPage() {
               </label>
               {renderSelect(
                 "country",
-                LOCATIONS.map((location) => location.name),
+                COUNTRY_OPTIONS,
                 values.country,
                 handleCountryChange
               )}
               {renderError("country")}
+              {values.country === OTHER_COUNTRY ? (
+                <div className="mt-2">
+                  <input
+                    id="nakshatra-customCountry"
+                    name="customCountry"
+                    type="text"
+                    required
+                    aria-required="true"
+                    aria-label="Custom country name"
+                    aria-invalid={errors.customCountry ? true : undefined}
+                    aria-describedby={
+                      errors.customCountry
+                        ? "nakshatra-customCountry-error"
+                        : undefined
+                    }
+                    placeholder="Enter country name"
+                    value={values.customCountry}
+                    onChange={(event) =>
+                      updateField("customCountry", event.target.value)
+                    }
+                    className={`${INPUT_CLASS} ${
+                      errors.customCountry ? "border-[#C8321D]" : ""
+                    }`}
+                  />
+                  {renderError("customCountry")}
+                </div>
+              ) : null}
             </div>
 
             <div>
               <label htmlFor="nakshatra-state" className={LABEL_CLASS}>
                 State / Province <span className="text-[#C8321D]">*</span>
               </label>
-              {renderSelect(
-                "state",
-                states.map((state) => state.name),
-                values.state,
-                handleStateChange
-              )}
+              {renderSelect("state", states, values.state, handleStateChange)}
               {renderError("state")}
+              {values.state === OTHER_STATE ? (
+                <div className="mt-2">
+                  <input
+                    id="nakshatra-customState"
+                    name="customState"
+                    type="text"
+                    required
+                    aria-required="true"
+                    aria-label="Custom state or province name"
+                    aria-invalid={errors.customState ? true : undefined}
+                    aria-describedby={
+                      errors.customState
+                        ? "nakshatra-customState-error"
+                        : undefined
+                    }
+                    placeholder="Enter state or province"
+                    value={values.customState}
+                    onChange={(event) =>
+                      updateField("customState", event.target.value)
+                    }
+                    className={`${INPUT_CLASS} ${
+                      errors.customState ? "border-[#C8321D]" : ""
+                    }`}
+                  />
+                  {renderError("customState")}
+                </div>
+              ) : null}
             </div>
 
             <div>
               <label htmlFor="nakshatra-city" className={LABEL_CLASS}>
                 City / Town <span className="text-[#C8321D]">*</span>
               </label>
-              {renderSelect(
-                "city",
-                cities,
-                values.city,
-                (value) => updateField("city", value)
-              )}
+              {renderSelect("city", cities, values.city, handleCityChange)}
               {renderError("city")}
+              {values.city === OTHER_CITY ? (
+                <div className="mt-2">
+                  <input
+                    id="nakshatra-customCity"
+                    name="customCity"
+                    type="text"
+                    required
+                    aria-required="true"
+                    aria-label="Custom city or town"
+                    aria-invalid={errors.customCity ? true : undefined}
+                    aria-describedby={
+                      errors.customCity ? "nakshatra-customCity-error" : undefined
+                    }
+                    placeholder="Enter city or town"
+                    value={values.customCity}
+                    onChange={(event) =>
+                      updateField("customCity", event.target.value)
+                    }
+                    className={`${INPUT_CLASS} ${
+                      errors.customCity ? "border-[#C8321D]" : ""
+                    }`}
+                  />
+                  {renderError("customCity")}
+                </div>
+              ) : null}
             </div>
           </div>
 

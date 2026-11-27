@@ -101,18 +101,18 @@ export async function POST(req: NextRequest) {
     }
 
     // 4. Default Reference-Grounded Chart RAG Prediction across all DB books
-    const combinedQuestion = [firstQuery, secondQuery].filter(Boolean).join("\n");
     const grounded = await generateChartGroundedPrediction(
       chartData,
-      combinedQuestion,
-      { topKPerQuery: 5, maxSources: 14 }
+      firstQuery,
+      { topKPerQuery: 5, maxSources: 14, secondQuery: secondQuery || "" }
     );
 
     return NextResponse.json({
       success: true,
       astrologyData: chartData,
       routedBhavas,
-      answer: grounded.answer,
+      answer1: grounded.answer1,
+      answer2: grounded.answer2 || undefined,
       sources: grounded.sources,
       model: grounded.model,
     });
