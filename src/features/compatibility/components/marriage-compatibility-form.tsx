@@ -187,6 +187,7 @@ export function MarriageCompatibilityForm() {
                     onOpen={() => setOpenDatePicker(key)}
                     onClose={closeDatePicker}
                     onChange={(iso) => updateField(key, "dateOfBirth", iso)}
+                    iconColorClassName="text-[#D9A94F]"
                   />
                   {personErrors.dateOfBirth ? (
                     <p
@@ -217,6 +218,7 @@ export function MarriageCompatibilityForm() {
                         : undefined
                     }
                     onChange={(value) => updateField(key, "timeOfBirth", value)}
+                    iconColorClassName="text-[#D9A94F]"
                   />
                   {personErrors.timeOfBirth ? (
                     <p

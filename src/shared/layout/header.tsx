@@ -14,7 +14,6 @@ import {
   MUHURTA_ITEMS,
   MuhurtaDropdown,
 } from "@/shared/layout/muhurta-dropdown";
-import { useActiveSection } from "@/shared/providers/active-section-provider";
 
 interface NavItem {
   label: string;
@@ -67,7 +66,7 @@ const NAV_ITEMS: NavItem[] = [
     items: GOCARA_ITEMS,
   },
   { label: "NUMEROLOGY", href: "/tools/numerology/" },
-  { label: "BLOG", href: "#blog" },
+  { label: "BLOG", href: "/blog" },
 ];
 
 const NAV_FONT_FAMILY = "Georgia, 'Times New Roman', serif";
@@ -78,11 +77,159 @@ const ACCENT_GRADIENT =
 const NAV_ITEM_CLASS =
   "inline-flex items-center gap-1 whitespace-nowrap py-1 text-[#30231E] transition-colors hover:text-[#C83B25] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9A94F]";
 
+function normalizePathname(pathname: string) {
+  const path = pathname.split(/[?#]/)[0] ?? "";
+  const withLeadingSlash = path.startsWith("/") ? path : `/${path}`;
+  return withLeadingSlash.length > 1
+    ? withLeadingSlash.replace(/\/+$/, "")
+    : "/";
+}
+
+function isRouteActive(pathname: string, href: string) {
+  if (!href || href.startsWith("#")) return false;
+
+  const current = normalizePathname(pathname);
+  const target = normalizePathname(href);
+
+  if (target === "/") return current === "/";
+  return current === target || current.startsWith(`${target}/`);
+}
+
+function isNavItemActive(item: NavItem, pathname: string) {
+  const hasActiveChild =
+    item.items?.some((child) => isRouteActive(pathname, child.href)) ?? false;
+  return hasActiveChild || isRouteActive(pathname, item.href);
+}
+
+function getActiveNavItem(pathname: string) {
+  return NAV_ITEMS.find((item) => isNavItemActive(item, pathname)) ?? null;
+}
+
+const UNDERLINE_TRANSITION =
+  "left 300ms ease, width 300ms ease, top 300ms ease, opacity 200ms ease";
+const UNDERLINE_FADE_TRANSITION = "opacity 200ms ease";
+
+function useAnimatedUnderline(
+  containerRef: React.RefObject<HTMLElement | null>,
+  activeLabel: string | null,
+  enabled = true
+) {
+  const indicatorRef = React.useRef<HTMLSpanElement>(null);
+  const readyRef = React.useRef(false);
+
+  React.useEffect(() => {
+    const indicator = indicatorRef.current;
+    if (!indicator) return;
+
+    if (!enabled) {
+      indicator.style.opacity = "0";
+      indicator.style.transition = UNDERLINE_FADE_TRANSITION;
+      readyRef.current = false;
+      return;
+    }
+
+    let frame = 0;
+    let readyFrame = 0;
+
+    const measure = () => {
+      const container = containerRef.current;
+      const label = container?.querySelector<HTMLElement>(
+        '[data-nav-active="true"]'
+      );
+
+      if (!activeLabel || !container || !label) {
+        indicator.style.opacity = "0";
+        return;
+      }
+
+      const containerRect = container.getBoundingClientRect();
+      const labelRect = label.getBoundingClientRect();
+
+      if (containerRect.width === 0 || labelRect.width === 0) {
+        indicator.style.opacity = "0";
+        return;
+      }
+
+      indicator.style.left = `${
+        labelRect.left - containerRect.left + labelRect.width / 2
+      }px`;
+      indicator.style.width = `${labelRect.width}px`;
+      indicator.style.top = `${labelRect.bottom - containerRect.top + 4}px`;
+      indicator.style.opacity = "1";
+
+      if (!readyRef.current) {
+        readyRef.current = true;
+        readyFrame = window.requestAnimationFrame(() => {
+          if (indicatorRef.current) {
+            indicatorRef.current.style.transition = UNDERLINE_TRANSITION;
+          }
+        });
+      }
+    };
+
+    const scheduleMeasure = () => {
+      if (frame !== 0) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        measure();
+      });
+    };
+
+    measure();
+
+    window.addEventListener("resize", scheduleMeasure);
+
+    const container = containerRef.current;
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(scheduleMeasure);
+
+    if (observer && container) {
+      observer.observe(container);
+      const label = container.querySelector<HTMLElement>(
+        '[data-nav-active="true"]'
+      );
+      if (label) observer.observe(label);
+    }
+
+    return () => {
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+      if (readyFrame !== 0) window.cancelAnimationFrame(readyFrame);
+      window.removeEventListener("resize", scheduleMeasure);
+      observer?.disconnect();
+    };
+  }, [activeLabel, containerRef, enabled]);
+
+  return indicatorRef;
+}
+
+function NavUnderline({
+  indicatorRef,
+}: {
+  indicatorRef: React.RefObject<HTMLSpanElement | null>;
+}) {
+  return (
+    <span
+      ref={indicatorRef}
+      aria-hidden="true"
+      data-nav-underline="true"
+      className="pointer-events-none absolute h-px bg-[#C83B25] opacity-0"
+      style={{
+        transform: "translateX(-50%)",
+        transition: UNDERLINE_FADE_TRANSITION,
+      }}
+    />
+  );
+}
+
 export function Header() {
   const pathname = usePathname();
-  const { activeSection } = useActiveSection();
-  const isHomeActive = pathname !== "/" || activeSection === "";
-  const isNavItemActive = (item: NavItem) => item.href === "/" && isHomeActive;
+  const activeItem = React.useMemo(
+    () => getActiveNavItem(pathname),
+    [pathname]
+  );
+  const activeLabel = activeItem?.label ?? null;
 
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const [lastPathname, setLastPathname] = React.useState(pathname);
@@ -92,6 +239,18 @@ export function Header() {
   const menuButtonRef = React.useRef<HTMLButtonElement>(null);
   const dropdownTriggerRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
   const firstMobileLinkRef = React.useRef<HTMLAnchorElement>(null);
+  const desktopNavRef = React.useRef<HTMLElement>(null);
+  const mobileNavRef = React.useRef<HTMLElement>(null);
+
+  const desktopUnderlineRef = useAnimatedUnderline(
+    desktopNavRef,
+    activeLabel
+  );
+  const mobileUnderlineRef = useAnimatedUnderline(
+    mobileNavRef,
+    activeLabel,
+    isMenuOpen
+  );
 
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
@@ -178,14 +337,12 @@ export function Header() {
   }, [closeOpenDropdown, openDropdown]);
 
   const renderLabel = (item: NavItem, isActive: boolean) => (
-    <span className={isActive ? "relative inline-flex pb-1" : "inline-flex"}>
+    <span
+      data-nav-label="true"
+      data-nav-active={isActive ? "true" : undefined}
+      className="inline-flex"
+    >
       {item.label}
-      {isActive ? (
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-px bg-[#C83B25]"
-        />
-      ) : null}
     </span>
   );
 
@@ -214,15 +371,19 @@ export function Header() {
         </Link>
 
         <nav
+          ref={desktopNavRef}
           aria-label="Primary navigation"
-          className="hidden min-w-0 items-center gap-x-2.5 md:flex lg:gap-x-6 xl:gap-x-8"
+          className="relative hidden min-w-0 items-center gap-x-2.5 md:flex lg:gap-x-6 xl:gap-x-8"
           style={{
             fontFamily: NAV_FONT_FAMILY,
             fontSize: NAV_FONT_SIZE,
             letterSpacing: "0.09em",
           }}
         >
+          <NavUnderline indicatorRef={desktopUnderlineRef} />
           {NAV_ITEMS.map((item) => {
+            const isActive = activeItem?.label === item.label;
+
             if (item.items && item.dropdownId) {
               const dropdownId = item.dropdownId;
               const isOpen = openDropdown === dropdownId;
@@ -253,7 +414,7 @@ export function Header() {
                     }
                     className={`${NAV_ITEM_CLASS} cursor-pointer`}
                   >
-                    {renderLabel(item, isNavItemActive(item))}
+                    {renderLabel(item, isActive)}
                     <ChevronDown
                       className={`size-3 shrink-0 transition-transform duration-150 ${
                         isOpen ? "rotate-180" : ""
@@ -283,8 +444,6 @@ export function Header() {
                 </div>
               );
             }
-
-            const isActive = isNavItemActive(item);
 
             return (
               <Link
@@ -326,16 +485,20 @@ export function Header() {
         }`}
       >
         <nav
+          ref={mobileNavRef}
           aria-label="Mobile navigation"
-          className="mx-auto w-full max-w-[1500px] px-5 pb-5 pt-1 sm:px-8"
+          className="relative mx-auto w-full max-w-[1500px] px-5 pb-5 pt-1 sm:px-8"
           style={{
             fontFamily: NAV_FONT_FAMILY,
             fontSize: "14px",
             letterSpacing: "0.08em",
           }}
         >
+          <NavUnderline indicatorRef={mobileUnderlineRef} />
           <ul className="flex flex-col">
             {NAV_ITEMS.map((item, index) => {
+              const isActive = activeItem?.label === item.label;
+
               if (item.items) {
                 const isExpanded = mobileDropdown === item.label;
                 const mobileMenuId = `mobile-${item.dropdownId ?? "nav"}-menu`;
@@ -353,7 +516,7 @@ export function Header() {
                       }
                       className="flex w-full cursor-pointer items-center justify-between py-3 text-left text-[#30231E] transition-colors hover:text-[#C83B25] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9A94F]"
                     >
-                      {renderLabel(item, isNavItemActive(item))}
+                      {renderLabel(item, isActive)}
                       <ChevronDown
                         className={`size-4 shrink-0 transition-transform duration-150 ${
                           isExpanded ? "rotate-180" : ""
@@ -386,8 +549,6 @@ export function Header() {
                   </li>
                 );
               }
-
-              const isActive = isNavItemActive(item);
 
               return (
                 <li key={item.label} className="border-b border-[#EAE3D8] last:border-b-0">

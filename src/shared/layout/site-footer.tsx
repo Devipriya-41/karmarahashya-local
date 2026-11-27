@@ -4,9 +4,9 @@ const FOOTER_FONT = "Georgia, 'Times New Roman', serif";
 
 const FOOTER_LINKS = [
   { label: "Privacy Policy", href: "/privacy-policy/" },
-  { label: "Terms of Service", href: "/terms-of-service/" },
-  { label: "Disclaimer", href: "/disclaimer/" },
-  { label: "Contact Us", href: "/contact/" },
+  { label: "Terms of Service", href: "/terms-of-service" },
+  { label: "Disclaimer", href: "/disclaimer" },
+  { label: "Contact Us", href: "/contact" },
 ];
 
 const LINK_CLASS =
