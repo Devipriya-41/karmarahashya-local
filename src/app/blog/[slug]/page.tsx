@@ -1,3 +1,4 @@
+import { LotusDivider } from "@/shared/components/lotus-divider";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -5,6 +6,7 @@ import {
   BLOG_POSTS,
   getBlogPostBySlug,
 } from "@/features/blog/blog-posts";
+import { OlaichuvadiShloka } from "@/features/blog/components/olaichuvadi-shloka";
 import { TableOfContents } from "@/features/blog/components/table-of-contents";
 
 // The entire article body depends on the route slug, so this segment is
@@ -60,43 +62,6 @@ const NAKSHATRA_HEADING_CLASS =
 
 const NAKSHATRA_SUBHEADING_CLASS =
   "text-[14px] font-bold uppercase tracking-[0.08em] text-[#8A6A2F] sm:text-[15px]";
-
-// Olaichuvadi: a wide, golden dried palm leaf. Fibers are kept fine and
-// irregular (never wood-like grooves), and all text stays selectable HTML.
-const SANSKRIT_FONT =
-  "'Noto Serif Devanagari', Georgia, 'Times New Roman', 'Nirmala UI', serif";
-
-const PALM_LEAF_STRIP_CLASS =
-  "relative isolate rounded-[10px_18px_12px_16px] px-7 py-5 sm:px-10 sm:py-6";
-
-const PALM_LEAF_STRIP_STYLE = {
-  backgroundColor: "#E6C66F",
-  backgroundImage: [
-    // Fine, low-contrast fibers with uneven spacing
-    "repeating-linear-gradient(to bottom, rgba(197, 164, 90, 0) 0px, rgba(197, 164, 90, 0) 2px, rgba(197, 164, 90, 0.18) 3px, rgba(197, 164, 90, 0) 4px, rgba(197, 164, 90, 0) 7px)",
-    "repeating-linear-gradient(to bottom, rgba(245, 227, 168, 0) 0px, rgba(245, 227, 168, 0) 4px, rgba(245, 227, 168, 0.18) 5px, rgba(245, 227, 168, 0) 6px, rgba(245, 227, 168, 0) 13px)",
-    // Pale-yellow, muted-honey, and warm-beige natural variation
-    "radial-gradient(ellipse at 18% 30%, rgba(245, 227, 168, 0.28) 0%, rgba(245, 227, 168, 0) 55%)",
-    "radial-gradient(ellipse at 78% 72%, rgba(184, 149, 69, 0.12) 0%, rgba(184, 149, 69, 0) 50%)",
-    "linear-gradient(to bottom, rgba(240, 217, 143, 0.18) 0%, rgba(240, 217, 143, 0) 24%, rgba(184, 149, 69, 0.06) 72%, rgba(184, 149, 69, 0.12) 100%)",
-    // Gently worn and darkened edges
-    "linear-gradient(to right, rgba(184, 149, 69, 0.22) 0%, rgba(184, 149, 69, 0) 6%, rgba(184, 149, 69, 0) 94%, rgba(184, 149, 69, 0.22) 100%)",
-  ].join(", "),
-  boxShadow: "0 1px 3px rgba(92, 64, 28, 0.14)",
-} as const;
-
-const INSCRIBED_TEXT_STYLE = {
-  textShadow:
-    "0 1px 0 rgba(255, 243, 205, 0.35), 0 -1px 0 rgba(74, 46, 18, 0.18)",
-} as const;
-
-const PALM_ROPE_STYLE = {
-  backgroundImage: [
-    "repeating-linear-gradient(105deg, rgba(46, 28, 12, 0.18) 0px, rgba(46, 28, 12, 0.18) 1px, transparent 1px, transparent 4px)",
-    "linear-gradient(to bottom, #A87940 0%, #7A4F26 45%, #4C2F16 100%)",
-  ].join(", "),
-  boxShadow: "0 1px 1px rgba(56, 36, 16, 0.35)",
-} as const;
 
 const RITUAL_CARD_CLASS =
   "rounded-sm border border-[#E4DDF2] bg-[#F7F4FB] px-5 py-5 sm:px-6";
@@ -203,7 +168,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
     shlokas: [
       {
         sanskrit: [
-          "प्रियभूषणः सुरूपः सुभगो दक्षोऽश्विनीसुतो मतिमांश्च ।",
+          "प्रियभूषणः सुरूपः सुभगो दक्षोऽश्विनीषु मतिमांश्च ।",
         ],
         transliteration: [
           "priyabhūṣaṇaḥ surūpaḥ subhago dakṣo’śvinīṣu matimāṃśca |",
@@ -214,7 +179,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
       {
         sanskrit: [
           "सदैव सेवाभ्युदितो विनीतः सत्यन्वितः प्राप्तसमस्तसम्पत् ।",
-          "योषाविभूषात्मजभृतोऽसौ स्वादश्विनो जन्मनि मानवस्य ॥१॥",
+          "योषाविभूषात्मजभूरितोषः स्यादश्विनो जन्मनि मानवस्य ॥१॥",
         ],
         transliteration: [
           "sadaiva sevābhyudito vinītaḥ satyānvitaḥ prāptasamastasampat |",
@@ -642,7 +607,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
       },
       {
         sanskrit: [
-          "प्रभुमित्रः कृताश्रयत्नः सद्रत्नाभिकरभूषणाढ्यः । दाता धरित्रीवसुभिः समेतः पुनर्वसुर्यस्य भवेत्प्रसूता ॥७॥",
+          "प्रभूतमित्रः कृतशास्त्रयत्नः सद्रत्नचामीकरभूषणाढ्यः । दाता धरित्रीवसुभिः समेतः पुनर्वसुर्यस्य भवेत्प्रसूता ॥७॥",
         ],
         transliteration: [
           "prabhāmitraḥ kṛtāśastrayatnaḥ sadratnābhikārabhūṣaṇāḍhyaḥ | dātā dharitrīvasubhiḥ sametaḥ punarvasuryaśya bhavetprasūtā ||7||",
@@ -1012,7 +977,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
     shlokaDivider: true,
     shlokas: [
       {
-        sanskrit: ["सुभगो विद्याधनो भोगी सुखभाग्भवति फल्गुन्याम् ।"],
+        sanskrit: ["सुभगो विद्यात्तधनो भोगी सुखभाग्द्वितीयफल्गुन्याम् ।"],
         transliteration: [
           "subhago vidyādhano bhogī sukhabhāgbhavati phalgunyām |",
         ],
@@ -1022,7 +987,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
       {
         sanskrit: [
           "दाता दयालुः सुतरां सुशीलो विशालकीर्तिर्नृपतॆ प्रधानः ।",
-          "धीरो नरोऽत्यन्तमुदारः स्वच्छेदुत्तराफाल्गुनिका प्रसूतौ ॥१२॥",
+          "धीरो नरो’त्यन्तमृदुर् नरः स्याच्चेदुत्तराफाल्गुनिका प्रसूतौ ॥१२॥",
         ],
         transliteration: [
           "datā dayāluḥ sutaraṁ suśīlo viśālakīrtir nṛpate pradhānaḥ |",
@@ -1241,7 +1206,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
     shlokaDivider: true,
     shlokas: [
       {
-        sanskrit: ["दान्तो वणिक्कृपालुः प्रियवादधर्माश्रितः स्वाती ।"],
+        sanskrit: ["दान्तो वणिक्कृपालुः प्रियवाग्धर्माश्रितः स्वातौ ।"],
         transliteration: [
           "dānto vāṇikṛpāluḥ priyavāgdharmaśritaḥ svātī |",
         ],
@@ -1316,7 +1281,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
     shlokaDivider: true,
     shlokas: [
       {
-        sanskrit: ["ईर्ष्युलुब्धो द्युतिमान् वचनपटुः कलहकृत् विशाखासु ।"],
+        sanskrit: ["ईर्ष्युर्लुब्धो द्युतिमान् वचनपटुः कलहकृद् विशाखासु ।"],
         transliteration: [
           "īrṣyurlubdho dyutimān vacanapaṭuḥ kalahakṛd viśākhasu |",
         ],
@@ -1325,7 +1290,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
       },
       {
         sanskrit: [
-          "सदानुरक्तोऽग्निसुरक्रियायां धातुक्रियायामपि चोरसौम्यः ।",
+          "सदानुरक्तोऽग्निसुरक्रियायां धातुक्रियायामपि चोग्रसौम्यः ।",
           "यस्य प्रसूतौ च भवेद्विशाखा सखा न कस्यापि भवेनमनुष्यः ॥१६॥",
         ],
         transliteration: [
@@ -1395,7 +1360,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
     shlokaDivider: true,
     shlokas: [
       {
-        sanskrit: ["आध्यो विदेशवासी क्षुधालुतृष्णानुराढासु ।"],
+        sanskrit: ["आढ्यो विदेशवासी क्षुधालुरटनोऽनुराधासु ।"],
         transliteration: ["ādhyo videśavāsī kṣudhālu ... anurāḍhāsu |"],
         translation:
           "Wealthy, a dweller in foreign lands, ever hungry and always wandering — such is the man born in Anurādhā.",
@@ -2236,85 +2201,12 @@ function NakshatraArticleDetails({
                   className="mx-3 h-px bg-[#6B4E2E]/35"
                 />
               ) : null}
-              <div
-                className={PALM_LEAF_STRIP_CLASS}
-                style={{ ...PALM_LEAF_STRIP_STYLE, fontFamily: SERIF_FONT }}
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-3 top-3 z-0"
-                >
-                  <span
-                    className="absolute inset-x-0 top-[5px] h-[3px] rounded-full"
-                    style={PALM_ROPE_STYLE}
-                  />
-                  <span className="absolute left-0 top-0 size-3 rounded-full bg-[#8A6532]/45">
-                    <span className="absolute inset-[2px] rounded-full bg-[#2C1B0E] shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]" />
-                    <span className="absolute left-[1px] right-[1px] top-[5px] h-[2px] rounded-full bg-[#7A4F26]" />
-                    <span className="absolute left-[3px] top-[3px] size-[3px] rounded-full bg-[#F3DEAA]/45" />
-                  </span>
-                  <span className="absolute right-0 top-0 size-3 rounded-full bg-[#8A6532]/45">
-                    <span className="absolute inset-[2px] rounded-full bg-[#2C1B0E] shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]" />
-                    <span className="absolute left-[1px] right-[1px] top-[5px] h-[2px] rounded-full bg-[#7A4F26]" />
-                    <span className="absolute left-[3px] top-[3px] size-[3px] rounded-full bg-[#F3DEAA]/45" />
-                  </span>
-                </div>
-                <div className="relative z-10">
-                  <h4
-                    className="mb-2 text-center text-[13px] font-semibold tracking-[0.08em] text-[#5A3E1E]"
-                    style={INSCRIBED_TEXT_STYLE}
-                  >
-                    {content.shlokaHeading ?? "॥ संस्कृत श्लोकः ॥"}
-                  </h4>
-                  {shloka.sanskrit.map((line) => (
-                    <p
-                      key={line}
-                      style={{
-                        ...INSCRIBED_TEXT_STYLE,
-                        fontFamily: SANSKRIT_FONT,
-                      }}
-                      className="text-center text-[15px] font-bold leading-7 tracking-[0.005em] text-[#33210F]"
-                    >
-                      {line}
-                    </p>
-                  ))}
-                  <div
-                    className="mt-3 text-center text-[14px] leading-6 text-[#6B4E2E]"
-                    style={{ fontFamily: SERIF_FONT }}
-                  >
-                    {shloka.transliteration.map((line, lineIndex) => (
-                      <p key={line}>
-                        {lineIndex === 0 ? (
-                          <>
-                            {/* <span className="font-semibold text-[#8A6A2F]">
-                              Transliteration:
-                            </span>{" "} */}
-                            {line}
-                          </>
-                        ) : (
-                          line
-                        )}
-                      </p>
-                    ))}
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="mx-auto my-3 flex w-24 items-center justify-center gap-2"
-                  >
-                    <span className="h-px flex-1 bg-[#6B4E2E]/40" />
-                    <span className="size-1 rotate-45 border border-[#6B4E2E]/50" />
-                    <span className="h-px flex-1 bg-[#6B4E2E]/40" />
-                  </div>
-                  <div className="border-l border-[#6B4E2E]/55 pl-4">
-                    <p className="text-[13px] leading-7 text-[#3B2817]">
-                      <span className="font-semibold text-[#5A3E1E]">
-                        Translation:
-                      </span>{" "}
-                      {shloka.translation}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <OlaichuvadiShloka
+                heading={content.shlokaHeading ?? "॥ संस्कृत श्लोकः ॥"}
+                sanskrit={shloka.sanskrit}
+                transliteration={shloka.transliteration}
+                translation={shloka.translation}
+              />
             </div>
           ))}
         </div>
@@ -2440,14 +2332,10 @@ export default async function BlogArticlePage({
           <h1 className="mt-4 text-[26px] font-bold leading-snug text-[#C8321D] sm:text-[34px] lg:text-[38px]">
             {post.title}
           </h1>
-          <div
-            aria-hidden="true"
+          <LotusDivider
             className="mt-6 flex items-center justify-center gap-3"
-          >
-            <span className="h-px w-12 bg-[#C8321D]/45 sm:w-16" />
-            <span className="size-1.5 rotate-45 border border-[#C8321D]" />
-            <span className="h-px w-12 bg-[#C8321D]/45 sm:w-16" />
-          </div>
+            lineClassName="h-px w-12 bg-[#C8321D]/45 sm:w-16"
+          />
           <p className="mt-5 text-center text-[13px] text-[#8E8682]">
             {post.publishedDate}
           </p>

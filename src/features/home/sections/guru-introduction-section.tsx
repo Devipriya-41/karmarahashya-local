@@ -1,3 +1,4 @@
+import { OlaichuvadiShloka } from "@/features/blog/components/olaichuvadi-shloka";
 import {
   RasiPhalaToolsGrid,
   TodaysRasiPhalaSection,
@@ -62,10 +63,6 @@ export function GuruIntroductionSection() {
 const BLOCK = "space-y-4";
 const HEADING =
   "text-left text-lg font-bold uppercase leading-snug tracking-[0.06em] text-[#C8321D] sm:text-xl";
-const SANSKRIT =
-  "text-center text-sm leading-relaxed text-[#C8321D] sm:text-base";
-const TRANSLITERATION =
-  "text-center text-sm leading-relaxed text-[#30231E] sm:text-base";
 const BODY =
   "text-left text-sm leading-relaxed text-[#30231E] sm:text-base";
 
@@ -75,82 +72,77 @@ export function JyotishaKnowledgeSection() {
       <div className="space-y-8">
         <article className={BLOCK}>
           <h2 className={HEADING}>JYOTISHA AS A LAMP IN THE DARKNESS</h2>
-          <p className={SANSKRIT}>
-            <span className="block">
-              कर्मार्जितं पूर्वभवे सदादि यत्तस्य पक्तिं समभिव्यनक्ति ।
+          <OlaichuvadiShloka
+            sanskrit={[
+              "कर्मार्जितं पूर्वभवे सदादि यत्तस्य पक्तिं समभिव्यनक्ति ।",
+              "सूर्यादयो रात्रिदिवं जनानां दीपो यथा वस्तु तमःप्रविष्टम् ॥",
+            ]}
+            transliteration={[
+              "karmārjitarh pūrvabhave sadādi yattasya paktirh samabhivyanakti |",
+              "sūryādayo rātridivam janānām dīpo yathā vastu tamahpraviṣṭam ||",
+            ]}
+            translation={
+              '"Just as a burning lamp brought into a dark room reveals the objects that already exist there, the planets (Sun and others) day and night simply illuminate the ripening of good and difficult karma accumulated from prior actions."'
+            }
+            translationLabel="Meaning:"
+          />
+          <div className="mt-4">
+            <span className="font-semibold text-[#231815] mb-2">
+              Key Takeaway for the seekers:
             </span>
-            <span className="block">
-              सूर्यादयो रात्रिदिवं जनानां दीपो यथा वस्तु तमःप्रविष्टम् ॥
-            </span>
-          </p>
-          <p className={TRANSLITERATION}>
-            karmārjitarh pūrvabhave sadādi yattasya paktirh samabhivyanakti |
-            <br />
-            sūryādayo rātridivam janānām dīpo yathā vastu tamahpraviṣṭam ||
-          </p>
-          <span className="font-semibold text-[#231815] mb-2">Meaning:</span>
-          <p className={BODY} >
-            &quot;Just as a burning lamp brought into a dark room reveals the objects that already exist there, the planets (Sun and others) day and night simply illuminate the ripening of good and difficult karma accumulated from prior actions.&quot;
-          </p>
-          <span className="font-semibold text-[#231815] mb-2">Key Takeaway for the seekers:</span>
-          <p className={BODY}>
-            {" "}
-            Planets do not create or inflict misfortunes on you; like a bright lamp, they merely illuminate the karmic seeds you have already sown, showing when and how they ripen so you can prepare wisely.
-
-
-          </p>
+            <p className={BODY}>
+              {" "}
+              Planets do not create or inflict misfortunes on you; like a bright lamp, they merely illuminate the karmic seeds you have already sown, showing when and how they ripen so you can prepare wisely.
+            </p>
+          </div>
         </article>
 
         <article className={`${BLOCK} border-t border-[#E8A79A]/60 pt-8`}>
           <h2 className={HEADING}>THE EYE OF ALL WISDOM (VEDĀṄGA CAKṢUḤ)</h2>
-          <p className={SANSKRIT}>
-            <span className="block">
-              शब्दशास्त्रं मुखं ज्यौतिषं चक्षुषी श्रोत्रमुक्तं निरुक्तं च कल्पः करौ ।
+          <OlaichuvadiShloka
+            sanskrit={[
+              "शब्दशास्त्रं मुखं ज्यौतिषं चक्षुषी श्रोत्रमुक्तं निरुक्तं च कल्पः करौ ।",
+              "वेदाः किलेदं विहितं तु कर्म ज्योतिष मुख्यता चाङ्गमध्येऽस्य तेनोच्यते ।",
+              "संयुतोऽपीतरैः कर्णानासादिभिः चक्षुषाङ्गेन हीनो न किञ्चित्करः ॥",
+            ]}
+            transliteration={[
+              "śabdaśāstram mukham jyautiṣam cakṣuṣi śrotramuktam niruktam ca kalpaḥ karau |",
+              "vedāḥ kiledaṃ vihitam tu karma jyotiṣa mukhyatāṅgamadhye'sya tenocyate |",
+              "saṃyuto'pitāraḥ karṇanāsādibhiḥ cakṣuṣāṅgena hīno na kiñcitkaraḥ ||",
+            ]}
+            translation={
+              '"Grammar is the face, rituals are the hands, but Jyotisha is the eyes of the Veda. All wisdom exists to guide righteous action, but without eyes, even a person endowed with ears, hands, and feet cannot see where they walk or what they do. Therefore, Jyotisha holds the supreme place as the eye of vision."'
+            }
+            translationLabel="Meaning:"
+          />
+          <div className="mt-4">
+            <span className="font-semibold text-[#231815] mb-2">
+              Key Takeaway for the seekers:
             </span>
-            <span className="block">
-              वेदाः किलेदं विहितं तु कर्म ज्योतिष मुख्यता चाङ्गमध्येऽस्य तेनोच्यते ।
-            </span>
-            <span className="block">
-              संयुतोऽपीतरैः कर्णानासादिभिः चक्षुषाङ्गेन हीनो न किञ्चित्करः ॥
-            </span>
-          </p>
-          <p className={TRANSLITERATION}>
-            śabdaśāstram mukham jyautiṣam cakṣuṣi śrotramuktam niruktam ca kalpaḥ karau |
-            <br />
-            vedāḥ kiledaṃ vihitam tu karma jyotiṣa mukhyatāṅgamadhye&apos;sya tenocyate |
-            <br />
-            saṃyuto&apos;pitāraḥ karṇanāsādibhiḥ cakṣuṣāṅgena hīno na kiñcitkaraḥ ||
-          </p>
-          <span className="font-semibold text-[#231815] mb-2">Meaning:</span>
-          <p className={BODY}>
-            &quot;Grammar is the face, rituals are the hands, but Jyotisha is the eyes of the Veda.
-            All wisdom exists to guide righteous action, but without eyes, even a person endowed
-            with ears, hands, and feet cannot see where they walk or what they do. Therefore,
-            Jyotisha holds the supreme place as the eye of vision.&quot;
-          </p>
-           <span className="font-semibold text-[#231815] mb-2">Key Takeaway for the seekers:</span>
-          <p className={BODY}>
-            {" "}
-            Astrology gives you foresight and inner vision so you do not stumble blindly through
-            career, family, health, and relationship choices.
-          </p>
+            <p className={BODY}>
+              {" "}
+              Astrology gives you foresight and inner vision so you do not stumble blindly through
+              career, family, health, and relationship choices.
+            </p>
+          </div>
         </article>
 
         <article className={`${BLOCK} border-t border-[#E8A79A]/60 pt-8`}>
           <h2 className={HEADING}>THE CROWN JEWEL OF KNOWLEDGE</h2>
-          <p className={SANSKRIT}>
-            <span className="block">यथा शिखा मयूराणां नागानां मणयो यथा ।</span>
-            <span className="block">तद्वद् वेदाङ्गशास्त्राणां ज्योतिषं मूर्धनि स्थितम् ॥</span>
-          </p>
-          <p className={TRANSLITERATION}>
-            yathā śikhā mayūrāṇām nāgānām maṇayo yathā |
-            <br />
-            tadvad vedāṅgaśāstrāṇām jyotiṣam mūrdhani sthitam ||
-          </p>
-          <span className="font-semibold text-[#231815] mb-2">Meaning:</span>
-          <p className={BODY}>
-            &quot;Like the regal crest atop the peacock’s head, like the luminous gem glowing on the serpent’s crown, so does Jyotisha stand at the very pinnacle of all sacred sciences.&quot;
-          </p>
+          <OlaichuvadiShloka
+            sanskrit={[
+              "यथा शिखा मयूराणां नागानां मणयो यथा ।",
+              "तद्वद् वेदाङ्गशास्त्राणां ज्योतिषं मूर्धनि स्थितम् ॥",
+            ]}
+            transliteration={[
+              "yathā śikhā mayūrāṇām nāgānām maṇayo yathā |",
+              "tadvad vedāṅgaśāstrāṇām jyotiṣam mūrdhani sthitam ||",
+            ]}
+            translation={
+              '"Like the regal crest atop the peacock’s head, like the luminous gem glowing on the serpent’s crown, so does Jyotisha stand at the very pinnacle of all sacred sciences."'
+            }
+            translationLabel="Meaning:"
+          />
         </article>
 
         <article className={`${BLOCK} border-t border-[#E8A79A]/60 pt-8`}>
@@ -178,19 +170,20 @@ export function JyotishaKnowledgeSection() {
 
         <article className={`${BLOCK} border-t border-[#E8A79A]/60 pt-8`}>
           <h2 className={HEADING}>WHO IS ELIGIBLE TO SEEK JYOTISHA VIDYA?</h2>
-          <p className={SANSKRIT}>
-            <span className="block">
-              ज्ञानान्विताय सुहृदे शुभदाय शुद्ध-धीमत्कथासु निपुणाय गुरोः प्रियाय ।
-            </span>
-            <span className="block">
-              ज्योतिर्विदां प्रवचनाय विनीतभाव-युक्ताय शास्त्रमिदमर्थवदुच्यतेऽत्र ॥
-            </span>
-          </p>
-          <p className={BODY}>
-            &quot;This sacred science (Jyotisha) is revealed for those who seek wisdom with
-            benevolence (śubhadāya), purity of intellect (śuddhadhi), devotion to the Guru, and
-            humility—to bring meaningful light into human life.&quot;
-          </p>
+          <OlaichuvadiShloka
+            sanskrit={[
+              "ज्ञानान्विताय सुहृदे शुभदाय शुद्ध-धीमत्कथासु निपुणाय गुरोः प्रियाय ।",
+              "ज्योतिर्विदां प्रवचनाय विनीतभाव-युक्ताय शास्त्रमिदमर्थवदुच्यतेऽत्र ॥",
+            ]}
+            transliteration={[
+              "Jñānānvitāya suhṛde śubhadāya śuddha-dhīmat-kathāsu nipuṇāya guroḥ priyāya ।",
+              "Jyotirvidāṃ pravacanāya vinīta-bhāva-yuktāya śāstram idam arthavad ucyate ’tra ॥",
+            ]}
+            translation={
+              '"This sacred science of Jyotiṣa is imparted to the wise, benevolent, pure-minded, Guru-devoted, and humble, to illuminate human life with meaningful wisdom."'
+            }
+            translationLabel="Meaning:"
+          />
         </article>
 
         <article className={`${BLOCK} border-t border-[#E8A79A]/60 pt-8`}>

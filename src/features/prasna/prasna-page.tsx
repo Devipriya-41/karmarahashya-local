@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Flame, RotateCcw, ShieldAlert } from "lucide-react";
+import { LotusDivider } from "@/shared/components/lotus-divider";
+import { RotateCcw, ShieldAlert } from "lucide-react";
 import { NativeDetailsForm } from "@/features/prasna/components/native-details-form";
 import { QuestionBox } from "@/features/prasna/components/question-box";
 import { AnswerPanel } from "@/features/prasna/components/answer-panel";
@@ -286,15 +287,11 @@ export function PrasnaPage() {
         </section>
 
         {/* Divider */}
-        <div
+        <LotusDivider
           className="my-8 flex items-center gap-4"
-          aria-hidden="true"
-          style={{ fontFamily: SERIF }}
-        >
-          <div className="flex-1 border-t border-dashed border-[#C8321D]/30" />
-          <Flame className="size-5 text-[#C8321D]" />
-          <div className="flex-1 border-t border-dashed border-[#C8321D]/30" />
-        </div>
+          lineClassName="flex-1 border-t border-dashed border-[#C8321D]/30"
+          iconSize={24}
+        />
 
         {/* Questions & Answers */}
         <section aria-labelledby="questions-heading" className="space-y-8">
