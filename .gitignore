@@ -12,7 +12,6 @@
 
 # testing
 /coverage
-/public/books/*.pdf
 
 # next.js
 /.next/
