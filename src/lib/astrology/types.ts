@@ -59,6 +59,7 @@ export interface LagnaPosition {
   nakshatra: string;
   pada: number;
   lord: GrahaName;
+  navamsaRasi?: RasiSign;
 }
 
 export interface MandiPosition {
@@ -68,6 +69,7 @@ export interface MandiPosition {
   nakshatra: string;
   pada: number;
   ghatika: number;
+  navamsaRasi?: RasiSign;
 }
 
 export interface PlanetPosition {
@@ -90,6 +92,56 @@ export interface RunningDasha {
   pratyantardasha: GrahaName;
   startDate: string;
   endDate: string;
+}
+
+export interface PanchangaData {
+  vara: { name: string; sanskrit: string; lord: GrahaName };
+  tithi: {
+    number: number;
+    name: string;
+    paksha: "Śukla" | "Kṛṣṇa";
+    lord: GrahaName;
+    progressPercent: number;
+  };
+  nakshatra: { name: string; pada: number; lord: GrahaName };
+  yoga: { number: number; name: string };
+  karana: { number: number; name: string };
+}
+
+export interface AntardashaPeriod {
+  lord: GrahaName;
+  startDate: string;
+  endDate: string;
+  isCurrent: boolean;
+}
+
+export interface MahadashaPeriod {
+  lord: GrahaName;
+  startDate: string;
+  endDate: string;
+  years: number;
+  isCurrent: boolean;
+  antardashas: AntardashaPeriod[];
+}
+
+export interface CharaKarakaEntry {
+  karaka:
+    | "Ātmakāraka"
+    | "Amātyakāraka"
+    | "Bhrātṛkāraka"
+    | "Mātṛkāraka"
+    | "Pitṛkāraka"
+    | "Putrakāraka"
+    | "Jñātikāraka"
+    | "Dārakāraka";
+  shortCode: "AK" | "AmK" | "BK" | "MK" | "PiK" | "PK" | "GK" | "DK";
+  graha: GrahaName;
+  rasi: RasiSign;
+  degree: number;
+  karakaDegree: number;
+  house: number;
+  navamsaRasi: RasiSign;
+  signification: string;
 }
 
 export interface AstrologicalDiagnostics {
@@ -166,6 +218,9 @@ export interface AstrologicalChartData {
   };
   diagnostics: AstrologicalDiagnostics;
   runningDasha: RunningDasha;
+  panchanga?: PanchangaData;
+  dashaTimeline?: MahadashaPeriod[];
+  charaKarakas?: CharaKarakaEntry[];
   userQueries: {
     firstQuery: string;
     secondQuery?: string;

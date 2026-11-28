@@ -7,6 +7,18 @@ import { TimePickerField } from "@/features/compatibility/components/time-picker
 import { COUNTRY_NAMES } from "@/features/birth-chart/data/countries";
 import { DOSHA_INDIAN_STATES } from "@/features/birth-chart/data/dosha-indian-states";
 import { getCities, getStates } from "@/features/birth-chart/data/locations";
+import type { AstrologicalChartData, GrahaName, RasiSign } from "@/lib/astrology/types";
+import type { NakshatraRagReport } from "@/lib/rag/nakshatra-report";
+import {
+  formatDisplayDate,
+  formatDms,
+  GRAHA_SHORT,
+  toGrahaIast,
+  toNakshatraIast,
+  toRasiIast,
+} from "../lib/iast";
+import { ChartOccupants, VedicChartGrid } from "./vedic-chart-grid";
+import { RagEvidenceBlock } from "./rag-evidence-block";
 
 type FormValues = {
   name: string;
@@ -213,11 +225,59 @@ function validate(values: FormValues): FormErrors {
   return errors;
 }
 
+interface NakshatraReportResponse {
+  success: boolean;
+  hasTime: boolean;
+  astrologyData: AstrologicalChartData;
+  report: NakshatraRagReport;
+}
+
+const GRAHA_ORDER: GrahaName[] = [
+  "Sun",
+  "Moon",
+  "Mars",
+  "Mercury",
+  "Jupiter",
+  "Venus",
+  "Saturn",
+  "Rahu",
+  "Ketu",
+];
+
+function buildD1Occupants(astro: AstrologicalChartData): ChartOccupants {
+  const byRasi: Partial<Record<RasiSign, string[]>> = {};
+  const add = (rasi: RasiSign, label: string) => {
+    if (!byRasi[rasi]) byRasi[rasi] = [];
+    byRasi[rasi]!.push(label);
+  };
+
+  for (const graha of GRAHA_ORDER) {
+    const p = astro.astronomy.planets[graha];
+    if (!p) continue;
+    const retro = p.isRetrograde && graha !== "Rahu" && graha !== "Ketu" ? " (R)" : "";
+    add(p.rasi, `${GRAHA_SHORT[graha]}${retro}`);
+  }
+  add(astro.astronomy.mandi.rasi, "Mā");
+
+  const moon = astro.astronomy.planets.Moon;
+  return {
+    lagnaRasi: astro.astronomy.lagna.rasi,
+    byRasi,
+    moonNakshatraIast: toNakshatraIast(moon.nakshatra),
+    moonRasiIast: toRasiIast(moon.rasi),
+    nativeName: astro.native.name,
+  };
+}
+
 export function NakshatraFinderPage() {
   const [values, setValues] = React.useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [status, setStatus] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [result, setResult] = React.useState<NakshatraReportResponse | null>(null);
+  const [displayStyle, setDisplayStyle] = React.useState<"south" | "north">("south");
   const [isDatePickerOpen, setIsDatePickerOpen] = React.useState(false);
+  const resultsRef = React.useRef<HTMLDivElement>(null);
 
   const closeDatePicker = React.useCallback(() => {
     setIsDatePickerOpen(false);
@@ -294,17 +354,50 @@ export function NakshatraFinderPage() {
     clearErrors(["city", "customCity"]);
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     closeDatePicker();
 
     const nextErrors = validate(values);
     setErrors(nextErrors);
-    setStatus(
-      Object.keys(nextErrors).length === 0
-        ? "Nakṣatra calculation is not connected in this build. No result has been generated."
-        : null
-    );
+
+    if (Object.keys(nextErrors).length > 0) {
+      setStatus(null);
+      return;
+    }
+
+    const country = values.country === OTHER_COUNTRY ? values.customCountry.trim() : values.country;
+    const state = values.state === OTHER_STATE ? values.customState.trim() : values.state;
+    const city = values.city === OTHER_CITY ? values.customCity.trim() : values.city;
+
+    setLoading(true);
+    setStatus("Computing sidereal Moon Nakṣatra & retrieving classical interpretations from imported PDF books...");
+
+    try {
+      const res = await fetch("/api/astrology/nakshatra-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: values.name.trim(),
+          gender: values.gender,
+          dob: values.dateOfBirth,
+          tob: values.timeOfBirth.trim(),
+          place: `${city}, ${state}, ${country}`,
+        }),
+      });
+      const data = (await res.json()) as NakshatraReportResponse & { error?: string };
+      if (!res.ok) {
+        throw new Error(data?.error || `Nakṣatra calculation failed (${res.status})`);
+      }
+      setResult(data);
+      setStatus(null);
+      setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to compute Nakṣatra report.";
+      setStatus(`Error: ${msg}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const renderError = (field: keyof FormValues) =>
@@ -570,9 +663,10 @@ export function NakshatraFinderPage() {
 
           <button
             type="submit"
-            className="mt-3 rounded-[3px] border border-[#E8A79A] bg-white px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#C8321D] transition-colors hover:border-[#C8321D] hover:bg-[#FFF8F3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8321D]"
+            disabled={loading}
+            className="mt-3 cursor-pointer rounded-[3px] border border-[#E8A79A] bg-white px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#C8321D] transition-colors hover:border-[#C8321D] hover:bg-[#FFF8F3] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8321D]"
           >
-            Find My Nakṣatra
+            {loading ? "Finding Nakṣatra..." : "Find My Nakṣatra"}
           </button>
 
           <div className="mt-4 space-y-2.5 text-[13px] leading-6 text-[#6B5A4E]">
@@ -581,12 +675,9 @@ export function NakshatraFinderPage() {
               say whether the day alone decides your star.
             </p>
             <p>
-              Sidereal positions by the Lahiri ayanāṁśa with a 58-arcsecond
-              correction calibrated to standard Lahiri pañcāṅga timings; planet
-              positions checked against NASA JPL Horizons. Gana, yoni and nāḍi
-              are as commonly listed. Your birth details are worked out in your
-              browser and are not sent anywhere; only the place name is looked
-              up.
+              Sidereal positions by the Lahiri ayanāṁśa calibrated to standard
+              Lahiri pañcāṅga timings. Interpretations and ślokas are retrieved
+              from imported classical PDF Jyotiṣa books.
             </p>
           </div>
 
@@ -599,6 +690,186 @@ export function NakshatraFinderPage() {
             </p>
           ) : null}
         </form>
+
+        {result && (
+          <div
+            ref={resultsRef}
+            className="mt-10 space-y-10 pt-2"
+            style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+          >
+            <div>
+              <p className="text-sm font-medium text-[#C8321D]">
+                Dear {result.astrologyData.native.firstName},
+              </p>
+              <h2 className="mt-4 text-base font-bold uppercase tracking-[0.06em] text-[#C8321D] sm:text-lg">
+                JANMA NAKṢATRA OF {result.astrologyData.native.name.toUpperCase()}
+              </h2>
+              <p className="mt-1.5 text-xs text-[#6B5A4E]">
+                {formatDisplayDate(result.astrologyData.native.dob)},{" "}
+                {result.hasTime
+                  ? `${result.astrologyData.native.tob.slice(0, 5)} local time`
+                  : "12:00 noon (birth time not provided)"}
+                , {result.astrologyData.native.place.split(",")[0].trim()}. Janma Nakṣatra:{" "}
+                {toNakshatraIast(result.report.attributes.nakshatra)} (Pada{" "}
+                {result.report.attributes.pada}) ·{" "}
+                {toRasiIast(result.report.attributes.rasi as RasiSign)}.
+              </p>
+
+              {!result.hasTime &&
+                result.report.attributes.dayAloneDecides !== undefined && (
+                  <div className="mt-3 rounded-[4px] border border-[#D9A94F]/50 bg-[#FFFBF0] px-4 py-2.5 text-xs text-[#4A3B32]">
+                    {result.report.attributes.dayAloneDecides ? (
+                      <span>
+                        The day alone decides your star: the Moon remains in{" "}
+                        <strong>
+                          {toNakshatraIast(result.report.attributes.nakshatra)}
+                        </strong>{" "}
+                        throughout {formatDisplayDate(result.astrologyData.native.dob)}.
+                      </span>
+                    ) : (
+                      <span>
+                        Because birth time was left blank, note that the Moon transitions from{" "}
+                        <strong>
+                          {toNakshatraIast(
+                            result.report.attributes.startOfDayNakshatra || ""
+                          )}
+                        </strong>{" "}
+                        to{" "}
+                        <strong>
+                          {toNakshatraIast(
+                            result.report.attributes.endOfDayNakshatra || ""
+                          )}
+                        </strong>{" "}
+                        during {formatDisplayDate(result.astrologyData.native.dob)}.
+                      </span>
+                    )}
+                  </div>
+                )}
+            </div>
+
+            {/* Nakṣatra Attributes Grid */}
+            <section>
+              <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-[#C8321D]">
+                NAKṢATRA ATTRIBUTES
+              </h3>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-[4px] border border-[#E6E0DA] bg-white p-3">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8E8682]">
+                    Janma Nakṣatra
+                  </div>
+                  <div className="mt-1 text-xs font-bold text-[#30231E]">
+                    {toNakshatraIast(result.report.attributes.nakshatra)} (Pada{" "}
+                    {result.report.attributes.pada})
+                  </div>
+                  <div className="text-[11px] text-[#6B5A4E]">
+                    Lord: {toGrahaIast(result.report.attributes.starLord as GrahaName)}
+                  </div>
+                </div>
+                <div className="rounded-[4px] border border-[#E6E0DA] bg-white p-3">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8E8682]">
+                    Moon Rāśi
+                  </div>
+                  <div className="mt-1 text-xs font-bold text-[#30231E]">
+                    {toRasiIast(result.report.attributes.rasi as RasiSign)}
+                  </div>
+                  <div className="text-[11px] text-[#6B5A4E]">
+                    Lord: {toGrahaIast(result.report.attributes.rasiLord as GrahaName)} ·{" "}
+                    {formatDms(result.astrologyData.astronomy.planets.Moon.degree)}
+                  </div>
+                </div>
+                <div className="rounded-[4px] border border-[#E6E0DA] bg-white p-3">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8E8682]">
+                    Gaṇa · Yoni · Nāḍī
+                  </div>
+                  <div className="mt-1 text-xs font-bold text-[#30231E]">
+                    {result.report.attributes.gana} · {result.report.attributes.yoni}
+                  </div>
+                  <div className="text-[11px] text-[#6B5A4E]">
+                    Nāḍī: {result.report.attributes.nadi}
+                  </div>
+                </div>
+                <div className="rounded-[4px] border border-[#E6E0DA] bg-white p-3">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8E8682]">
+                    Deity &amp; Symbol
+                  </div>
+                  <div className="mt-1 text-xs font-bold text-[#30231E]">
+                    {result.report.attributes.deity}
+                  </div>
+                  <div className="text-[11px] text-[#6B5A4E]">
+                    {result.report.attributes.symbol}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Rāśi Chart (D1) */}
+            {result.hasTime && (
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-[#C8321D]">
+                  RĀŚI CHART (D1)
+                </h3>
+                <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Chart style">
+                  <button
+                    type="button"
+                    onClick={() => setDisplayStyle("south")}
+                    className={`cursor-pointer rounded-[2px] px-4 py-2 text-xs font-semibold transition-colors ${
+                      displayStyle === "south"
+                        ? "bg-[#C8321D] text-white"
+                        : "border border-[#D8E5D9] bg-[#F6FAF7] text-[#30231E]"
+                    }`}
+                  >
+                    South Indian style
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDisplayStyle("north")}
+                    className={`cursor-pointer rounded-[2px] px-4 py-2 text-xs font-semibold transition-colors ${
+                      displayStyle === "north"
+                        ? "bg-[#C8321D] text-white"
+                        : "border border-[#D8E5D9] bg-[#F6FAF7] text-[#30231E]"
+                    }`}
+                  >
+                    North Indian style
+                  </button>
+                </div>
+                <div className="mt-4">
+                  <VedicChartGrid
+                    style={displayStyle}
+                    data={buildD1Occupants(result.astrologyData)}
+                    chartLabel="Rāśi chart (D1)"
+                  />
+                  <p className="mt-2 text-[11px] text-[#6B5A4E]">
+                    Rāśi chart (D1),{" "}
+                    {displayStyle === "south" ? "South Indian style" : "North Indian style"}.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* RAG-Grounded Nakṣatra Predictions */}
+            <section className="border-t border-[#EFEAE6] pt-8">
+              <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-[#C8321D]">
+                CLASSICAL NAKṢATRA INTERPRETATIONS
+              </h3>
+              <RagEvidenceBlock
+                section={result.report.janmaPhala}
+                title="Janma Nakṣatra &amp; Pada Phala"
+              />
+              <RagEvidenceBlock
+                section={result.report.temperament}
+                title="Temperament &amp; Character"
+              />
+              <RagEvidenceBlock
+                section={result.report.careerCompatibility}
+                title="Strengths, Career &amp; Compatibility"
+              />
+              <RagEvidenceBlock
+                section={result.report.dashaWorship}
+                title="Birth Daśā Lord &amp; Presiding Deity"
+              />
+            </section>
+          </div>
+        )}
       </div>
     </section>
   );

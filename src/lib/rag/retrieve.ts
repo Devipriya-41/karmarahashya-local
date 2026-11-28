@@ -30,6 +30,7 @@ export interface RetrieveOptions {
   theme?: string;
   authority?: string;
   audience?: "visitor_facing" | "internal_engine" | "all";
+  pdfOnly?: boolean;
 }
 
 const STOPWORDS = new Set([
@@ -316,6 +317,15 @@ export async function retrieveContext(
       kwWhereClauses.push(sql`c.audience = ${options.audience}`);
     }
 
+    if (options?.pdfOnly) {
+      semWhereClauses.push(
+        sql`c.book_id IN (SELECT id FROM books WHERE format = 'pdf')`
+      );
+      kwWhereClauses.push(
+        sql`c.book_id IN (SELECT id FROM books WHERE format = 'pdf')`
+      );
+    }
+
     // Exclude developer architecture schemas and testing gates from seeker retrieval
     semWhereClauses.push(
       sql`COALESCE(c.theme, '') NOT IN ('rag_prompt_schema', 'verification', 'developer_spec')`
@@ -429,6 +439,7 @@ export async function retrieveContext(
       const broaderHits = await retrieveContext(query, {
         topK: k,
         audience: options?.audience,
+        pdfOnly: options?.pdfOnly,
       });
       for (const bh of broaderHits) {
         if (!hits.some((h) => h.chunkId === bh.chunkId) && hits.length < k) {

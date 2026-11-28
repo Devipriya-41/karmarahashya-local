@@ -1,12 +1,15 @@
 import * as Astronomy from "astronomy-engine";
 import {
+  CharaKarakaEntry,
   DignityLevel,
   Gender,
   GrahaName,
   LagnaPosition,
+  MahadashaPeriod,
   MandiPosition,
   NativeProfile,
   PanchadhaMaitri,
+  PanchangaData,
   PlanetPosition,
   RasiSign,
   RunningDasha,
@@ -537,6 +540,219 @@ export function calculateVimshottariDasha(
   };
 }
 
+const VARA_LIST: Array<{ name: string; sanskrit: string; lord: GrahaName }> = [
+  { name: "Sunday", sanskrit: "Ravivāra", lord: "Sun" },
+  { name: "Monday", sanskrit: "Somavāra", lord: "Moon" },
+  { name: "Tuesday", sanskrit: "Maṅgalavāra", lord: "Mars" },
+  { name: "Wednesday", sanskrit: "Budhavāra", lord: "Mercury" },
+  { name: "Thursday", sanskrit: "Guruvāra", lord: "Jupiter" },
+  { name: "Friday", sanskrit: "Śukravāra", lord: "Venus" },
+  { name: "Saturday", sanskrit: "Śanivāra", lord: "Saturn" },
+];
+
+const TITHI_NAMES = [
+  "Pratipadā", "Dvitīyā", "Tṛtīyā", "Caturthī", "Pañcamī",
+  "Ṣaṣṭhī", "Saptamī", "Aṣṭamī", "Navamī", "Daśamī",
+  "Ekādaśī", "Dvādaśī", "Trayodaśī", "Caturdaśī", "Pūrṇimā",
+  "Pratipadā", "Dvitīyā", "Tṛtīyā", "Caturthī", "Pañcamī",
+  "Ṣaṣṭhī", "Saptamī", "Aṣṭamī", "Navamī", "Daśamī",
+  "Ekādaśī", "Dvādaśī", "Trayodaśī", "Caturdaśī", "Amāvāsyā",
+];
+
+const TITHI_LORDS: GrahaName[] = [
+  "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu",
+];
+
+const NITYA_YOGAS = [
+  "Viṣkambha", "Prīti", "Āyuṣmān", "Saubhāgya", "Śobhana",
+  "Atigaṇḍa", "Sukarman", "Dhṛti", "Śūla", "Gaṇḍa",
+  "Vṛddhi", "Dhruva", "Vyāghāta", "Harṣaṇa", "Vajra",
+  "Siddhi", "Vyatīpāta", "Varīyān", "Parigha", "Śiva",
+  "Siddha", "Sādhya", "Śubha", "Śukla", "Brahma",
+  "Indra", "Vaidhṛti",
+];
+
+const MOVABLE_KARANAS = [
+  "Bava", "Bālava", "Kaulava", "Taitila", "Gara", "Vaṇija", "Viṣṭi (Bhadrā)",
+];
+
+export function calculatePanchanga(
+  sunLong: number,
+  moonLong: number,
+  dob: string
+): PanchangaData {
+  const [y, m, d] = dob.split("-").map(Number);
+  const localDate = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+  const vara = VARA_LIST[localDate.getUTCDay()];
+
+  const diff = normalizeDeg(moonLong - sunLong);
+  const tithiExact = diff / 12;
+  const tithiIndex = Math.floor(tithiExact) % 30;
+  const paksha: "Śukla" | "Kṛṣṇa" = tithiIndex < 15 ? "Śukla" : "Kṛṣṇa";
+  const tithiProgress = Number((((tithiExact % 1) * 100)).toFixed(1));
+  const tithiLord = TITHI_LORDS[tithiIndex % 8];
+
+  const nakInfo = getNakshatraInfo(moonLong);
+
+  const yogaSum = normalizeDeg(sunLong + moonLong);
+  const yogaIndex = Math.floor(yogaSum / (360 / 27)) % 27;
+
+  const karanaIndex = Math.floor(diff / 6) % 60;
+  let karanaName = "";
+  if (karanaIndex === 0) karanaName = "Kiṁstughna";
+  else if (karanaIndex === 57) karanaName = "Śakuni";
+  else if (karanaIndex === 58) karanaName = "Catuṣpada";
+  else if (karanaIndex === 59) karanaName = "Nāga";
+  else karanaName = MOVABLE_KARANAS[(karanaIndex - 1) % 7];
+
+  return {
+    vara,
+    tithi: {
+      number: (tithiIndex % 15) + 1,
+      name: `${paksha} ${TITHI_NAMES[tithiIndex]}`,
+      paksha,
+      lord: tithiLord,
+      progressPercent: tithiProgress,
+    },
+    nakshatra: {
+      name: nakInfo.nakshatra,
+      pada: nakInfo.pada,
+      lord: nakInfo.starLord,
+    },
+    yoga: {
+      number: yogaIndex + 1,
+      name: NITYA_YOGAS[yogaIndex],
+    },
+    karana: {
+      number: karanaIndex + 1,
+      name: karanaName,
+    },
+  };
+}
+
+export function calculateVimshottariTimeline(
+  moonLongitude: number,
+  dob: string,
+  targetDate: Date = new Date()
+): MahadashaPeriod[] {
+  const nakInfo = getNakshatraInfo(moonLongitude);
+  const nakshatraSpan = 360 / 27;
+  const elapsedFraction = nakInfo.degreeInNakshatra / nakshatraSpan;
+  const balanceFraction = 1 - elapsedFraction;
+
+  const startingLord = nakInfo.starLord;
+  const startIdx = DASHA_ORDER.indexOf(startingLord);
+  const birthMs = new Date(`${dob}T12:00:00Z`).getTime();
+  const targetMs = targetDate.getTime();
+  const elapsedYears = Math.max(0, (targetMs - birthMs) / (DAYS_PER_YEAR * 86400000));
+
+  const timeline: MahadashaPeriod[] = [];
+  let cursorYears = 0;
+
+  for (let step = 0; step < 9; step++) {
+    const lord = DASHA_ORDER[(startIdx + step) % 9];
+    const fullSpan = VIMSHOTTARI_YEARS[lord];
+    const span = step === 0 ? fullSpan * balanceFraction : fullSpan;
+    const mStartYears = cursorYears;
+    const mEndYears = cursorYears + span;
+    const isCurrent = elapsedYears >= mStartYears && elapsedYears <= mEndYears;
+
+    // Nominal start for antardasha calculation (for step 0, nominal start is before birth)
+    const nominalStartYears = step === 0 ? mEndYears - fullSpan : mStartYears;
+    const mOrderIdx = DASHA_ORDER.indexOf(lord);
+    const antardashas = [];
+    let aCursor = nominalStartYears;
+
+    for (let i = 0; i < 9; i++) {
+      const aLord = DASHA_ORDER[(mOrderIdx + i) % 9];
+      const aSpan = (fullSpan * VIMSHOTTARI_YEARS[aLord]) / 120;
+      const aStart = aCursor;
+      const aEnd = aCursor + aSpan;
+      aCursor = aEnd;
+
+      // For the birth Mahadasha, skip antardashas that ended completely before birth
+      if (aEnd <= 0) continue;
+      const clampedStart = Math.max(0, aStart);
+      antardashas.push({
+        lord: aLord,
+        startDate: new Date(birthMs + clampedStart * DAYS_PER_YEAR * 86400000)
+          .toISOString()
+          .split("T")[0],
+        endDate: new Date(birthMs + aEnd * DAYS_PER_YEAR * 86400000)
+          .toISOString()
+          .split("T")[0],
+        isCurrent: isCurrent && elapsedYears >= clampedStart && elapsedYears <= aEnd,
+      });
+    }
+
+    timeline.push({
+      lord,
+      startDate: new Date(birthMs + mStartYears * DAYS_PER_YEAR * 86400000)
+        .toISOString()
+        .split("T")[0],
+      endDate: new Date(birthMs + mEndYears * DAYS_PER_YEAR * 86400000)
+        .toISOString()
+        .split("T")[0],
+      years: Number(span.toFixed(2)),
+      isCurrent,
+      antardashas,
+    });
+
+    cursorYears = mEndYears;
+  }
+
+  return timeline;
+}
+
+const CHARA_KARAKA_META: Array<{
+  karaka: CharaKarakaEntry["karaka"];
+  shortCode: CharaKarakaEntry["shortCode"];
+  signification: string;
+}> = [
+  { karaka: "Ātmakāraka", shortCode: "AK", signification: "Soul, self, core life purpose & spiritual direction" },
+  { karaka: "Amātyakāraka", shortCode: "AmK", signification: "Career, intellect, counsel & professional status" },
+  { karaka: "Bhrātṛkāraka", shortCode: "BK", signification: "Siblings, courage, guru & co-borns" },
+  { karaka: "Mātṛkāraka", shortCode: "MK", signification: "Mother, home, emotional foundation & education" },
+  { karaka: "Pitṛkāraka", shortCode: "PiK", signification: "Father, lineage, authority & ancestral dharma" },
+  { karaka: "Putrakāraka", shortCode: "PK", signification: "Children, creativity, mantra & progeny" },
+  { karaka: "Jñātikāraka", shortCode: "GK", signification: "Relatives, obstacles, competition & health tests" },
+  { karaka: "Dārakāraka", shortCode: "DK", signification: "Spouse, marriage partner & relational dharma" },
+];
+
+export function calculateCharaKarakas(
+  planets: Record<GrahaName, PlanetPosition>
+): CharaKarakaEntry[] {
+  const candidates: GrahaName[] = [
+    "Sun",
+    "Moon",
+    "Mars",
+    "Mercury",
+    "Jupiter",
+    "Venus",
+    "Saturn",
+    "Rahu",
+  ];
+
+  const sorted = candidates
+    .map((graha) => {
+      const p = planets[graha];
+      const karakaDegree =
+        graha === "Rahu" ? Number((30 - p.degree).toFixed(2)) : p.degree;
+      return { graha, p, karakaDegree };
+    })
+    .sort((a, b) => b.karakaDegree - a.karakaDegree);
+
+  return sorted.map((item, idx) => ({
+    ...CHARA_KARAKA_META[idx],
+    graha: item.graha,
+    rasi: item.p.rasi,
+    degree: item.p.degree,
+    karakaDegree: item.karakaDegree,
+    house: item.p.house,
+    navamsaRasi: item.p.navamsaRasi,
+  }));
+}
+
 /**
  * Computes sidereal Gochara (Jupiter & Saturn transits) for a target date relative to natal Lagna and Moon.
  */
@@ -667,6 +883,9 @@ export function calculateAstronomicalData(
   planets: Record<GrahaName, PlanetPosition>;
   upapadaLagna: { rasi: RasiSign; house: number };
   runningDasha: RunningDasha;
+  panchanga: PanchangaData;
+  dashaTimeline: MahadashaPeriod[];
+  charaKarakas: CharaKarakaEntry[];
   transits: TransitSnapshot;
   futureTransits: TransitSnapshot[];
   neechaBhanga: Array<{
@@ -710,6 +929,7 @@ export function calculateAstronomicalData(
     nakshatra: lagnaNak.nakshatra,
     pada: lagnaNak.pada,
     lord: lagnesha,
+    navamsaRasi: getNavamsaSign(lagnaLong),
   };
 
   const bodyMap: Partial<Record<GrahaName, Astronomy.Body>> = {
@@ -874,11 +1094,23 @@ export function calculateAstronomicalData(
   }
 
   // Classical Māndi Calculation
-  const mandi = calculateClassicalMandi(
+  const mandiRaw = calculateClassicalMandi(
     native.dob,
     native.tob,
     lagnaRasiIndex,
     lagnaDegree
+  );
+  const mandiRasiIdx = RASI_NAMES.indexOf(mandiRaw.rasi);
+  const mandi: MandiPosition = {
+    ...mandiRaw,
+    navamsaRasi: getNavamsaSign(mandiRasiIdx * 30 + mandiRaw.degree),
+  };
+
+  // Pañcāṅga at birth
+  const panchanga = calculatePanchanga(
+    planetBaseLongitudes.Sun,
+    planetBaseLongitudes.Moon,
+    native.dob
   );
 
   // Upapada Lagna
@@ -887,13 +1119,19 @@ export function calculateAstronomicalData(
   const twelfthLordRasiIndex = RASI_NAMES.indexOf(planets[twelfthLord].rasi);
   const upapadaLagna = calculateUpapadaLagna(lagnaRasiIndex, twelfthLordRasiIndex);
 
-  // Exact Vimśottarī Daśā for current date
+  // Exact Vimśottarī Daśā for current date + full timeline
   const now = new Date();
   const runningDasha = calculateVimshottariDasha(
     planetBaseLongitudes.Moon,
     native.dob,
     now
   );
+  const dashaTimeline = calculateVimshottariTimeline(
+    planetBaseLongitudes.Moon,
+    native.dob,
+    now
+  );
+  const charaKarakas = calculateCharaKarakas(planets);
 
   // Current and 2026–2027 Gochara (Transit) Snapshots
   const transits = calculateSiderealTransits(
@@ -924,6 +1162,9 @@ export function calculateAstronomicalData(
     planets,
     upapadaLagna,
     runningDasha,
+    panchanga,
+    dashaTimeline,
+    charaKarakas,
     transits,
     futureTransits,
     neechaBhanga,

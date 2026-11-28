@@ -7,6 +7,17 @@ import { TimePickerField } from "@/features/compatibility/components/time-picker
 import { COUNTRY_NAMES } from "@/features/birth-chart/data/countries";
 import { DOSHA_INDIAN_STATES } from "@/features/birth-chart/data/dosha-indian-states";
 import { getStates } from "@/features/birth-chart/data/locations";
+import type { AstrologicalChartData, GrahaName, RasiSign } from "@/lib/astrology/types";
+import type { DoshaRagReport } from "@/lib/rag/dosha-report";
+import {
+  formatDisplayDate,
+  formatDms,
+  GRAHA_SHORT,
+  toNakshatraIast,
+  toRasiIast,
+} from "../lib/iast";
+import { ChartOccupants, VedicChartGrid } from "./vedic-chart-grid";
+import { RagEvidenceBlock } from "./rag-evidence-block";
 
 const SERIF_FONT = "Georgia, 'Times New Roman', serif";
 
@@ -223,14 +234,46 @@ function buildAnalysisInput(values: FormValues): DosaAnalysisInput {
   };
 }
 
-function runDosaAnalysis(input: DosaAnalysisInput) {
-  // TODO: connect to the doṣa analysis service once it is available.
-  // `input` already carries the resolved country/state/city names, so a
-  // custom "Other" entry is never submitted literally.
+interface DoshaReportResponse {
+  success: boolean;
+  astrologyData: AstrologicalChartData;
+  report: DoshaRagReport;
+}
+
+const GRAHA_ORDER: GrahaName[] = [
+  "Sun",
+  "Moon",
+  "Mars",
+  "Mercury",
+  "Jupiter",
+  "Venus",
+  "Saturn",
+  "Rahu",
+  "Ketu",
+];
+
+function buildD1Occupants(astro: AstrologicalChartData): ChartOccupants {
+  const byRasi: Partial<Record<RasiSign, string[]>> = {};
+  const add = (rasi: RasiSign, label: string) => {
+    if (!byRasi[rasi]) byRasi[rasi] = [];
+    byRasi[rasi]!.push(label);
+  };
+
+  for (const graha of GRAHA_ORDER) {
+    const p = astro.astronomy.planets[graha];
+    if (!p) continue;
+    const retro = p.isRetrograde && graha !== "Rahu" && graha !== "Ketu" ? " (R)" : "";
+    add(p.rasi, `${GRAHA_SHORT[graha]}${retro}`);
+  }
+  add(astro.astronomy.mandi.rasi, "Mā");
+
+  const moon = astro.astronomy.planets.Moon;
   return {
-    input,
-    message:
-      "Your details are complete and validated. Doṣa analysis is not connected in this build yet.",
+    lagnaRasi: astro.astronomy.lagna.rasi,
+    byRasi,
+    moonNakshatraIast: toNakshatraIast(moon.nakshatra),
+    moonRasiIast: toRasiIast(moon.rasi),
+    nativeName: astro.native.name,
   };
 }
 
@@ -238,11 +281,34 @@ export function DoshaForm() {
   const [values, setValues] = React.useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [status, setStatus] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [result, setResult] = React.useState<DoshaReportResponse | null>(null);
+  const [displayStyle, setDisplayStyle] = React.useState<"south" | "north">("south");
   const [isDatePickerOpen, setIsDatePickerOpen] = React.useState(false);
   const [lastRegularCountry, setLastRegularCountry] =
     React.useState(DEFAULT_COUNTRY);
   const [lastRegularState, setLastRegularState] =
     React.useState(DEFAULT_STATE);
+  const resultsRef = React.useRef<HTMLDivElement>(null);
+
+  const fillSampleDevipriya = () => {
+    setValues({
+      name: "Devipriya V",
+      dateOfBirth: "1997-01-24",
+      timeOfBirth: "13:55",
+      gender: "female",
+      country: "India",
+      state: "Tamil Nadu",
+      city: "Tiruvannamalai",
+      customCountry: "",
+      customState: "",
+      customCity: "",
+    });
+    setLastRegularCountry("India");
+    setLastRegularState("Tamil Nadu");
+    setErrors({});
+    setStatus(null);
+  };
 
   const closeDatePicker = React.useCallback(() => {
     setIsDatePickerOpen(false);
@@ -347,7 +413,7 @@ export function DoshaForm() {
     clearErrors(["customCity"]);
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     closeDatePicker();
 
@@ -359,19 +425,62 @@ export function DoshaForm() {
       return;
     }
 
-    // Custom "Other" entries are resolved to the text the user typed before
-    // the values are handed to the analysis layer.
-    const { message } = runDosaAnalysis(buildAnalysisInput(values));
-    setStatus(message);
+    const input = buildAnalysisInput(values);
+    setLoading(true);
+    setStatus("Computing sidereal chart & retrieving Doṣa rules from imported PDF books...");
+
+    try {
+      const res = await fetch("/api/astrology/dosha-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: input.name,
+          gender: input.gender,
+          dob: input.dateOfBirth,
+          tob: input.timeOfBirth.length === 5 ? `${input.timeOfBirth}:00` : input.timeOfBirth,
+          place: `${input.city}, ${input.state}, ${input.country}`,
+        }),
+      });
+      const data = (await res.json()) as DoshaReportResponse & { error?: string };
+      if (!res.ok) {
+        throw new Error(data?.error || `Doṣa analysis failed (${res.status})`);
+      }
+      setResult(data);
+      setStatus(null);
+      setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to analyze doṣas.";
+      setStatus(`Error: ${msg}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
+  const astro = result?.astrologyData;
+  const report = result?.report;
+  const styleLabel = displayStyle === "south" ? "South Indian style" : "North Indian style";
+  const cityShort = astro ? astro.native.place.split(",")[0].trim() : "";
+
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit}
-      className="mt-16 rounded-[4px] border border-[#D8E5D9] border-t-2 border-t-[#C8321D] bg-white px-5 py-7 shadow-[0_10px_30px_-20px_rgba(48,35,30,0.28)] sm:px-6 sm:py-8"
-      style={{ fontFamily: SERIF_FONT }}
-    >
+    <div className="space-y-10">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        className="mt-16 rounded-[4px] border border-[#D8E5D9] border-t-2 border-t-[#C8321D] bg-white px-5 py-7 shadow-[0_10px_30px_-20px_rgba(48,35,30,0.28)] sm:px-6 sm:py-8"
+        style={{ fontFamily: SERIF_FONT }}
+      >
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEAE6] pb-3">
+          <span className="text-xs text-[#6B5A4E]">
+            Computes sidereal Lahiri Doṣa diagnostics &amp; retrieves classical rules from imported PDF Jyotiṣa books.
+          </span>
+          <button
+            type="button"
+            onClick={fillSampleDevipriya}
+            className="cursor-pointer text-xs font-semibold text-[#C8321D] underline underline-offset-4 hover:text-[#A82614]"
+          >
+            Load Sample (Devipriya V · 24 Jan 1997)
+          </button>
+        </div>
       <div className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2 md:gap-x-5 md:gap-y-3">
         <div>
           <label htmlFor="dosha-name" className={LABEL_CLASS}>
@@ -677,9 +786,10 @@ export function DoshaForm() {
 
       <button
         type="submit"
-        className="mt-7 inline-flex h-[50px] items-center justify-center rounded-[4px] bg-[#C8321D] px-8 text-[13px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_10px_20px_-12px_rgba(200,50,29,0.85)] transition-colors duration-200 hover:bg-[#A82614] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8321D]"
+        disabled={loading}
+        className="mt-7 inline-flex h-[50px] cursor-pointer items-center justify-center rounded-[4px] bg-[#C8321D] px-8 text-[13px] font-bold uppercase tracking-[0.16em] text-white shadow-[0_10px_20px_-12px_rgba(200,50,29,0.85)] transition-colors duration-200 hover:bg-[#A82614] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8321D]"
       >
-        Analyze Doṣas
+        {loading ? "ANALYZING DOṢAS..." : "Analyze Doṣas"}
       </button>
 
       {status ? (
@@ -688,5 +798,164 @@ export function DoshaForm() {
         </p>
       ) : null}
     </form>
+
+    {astro && report && (
+      <div ref={resultsRef} className="space-y-10 pt-2" style={{ fontFamily: SERIF_FONT }}>
+        {/* Greeting & Header */}
+        <div>
+          <p className="text-sm font-medium text-[#C8321D]">
+            Dear {astro.native.firstName},
+          </p>
+          <h2 className="mt-4 text-base font-bold uppercase tracking-[0.06em] text-[#C8321D] sm:text-lg">
+            DOṢA ANALYSIS OF {astro.native.name.toUpperCase()}
+          </h2>
+          <p className="mt-1.5 text-xs text-[#6B5A4E]">
+            {formatDisplayDate(astro.native.dob)}, {astro.native.tob.slice(0, 5)} local time,{" "}
+            {cityShort}. Lagna: {toRasiIast(astro.astronomy.lagna.rasi)}{" "}
+            {formatDms(astro.astronomy.lagna.degree)}.
+          </p>
+        </div>
+
+        {/* Rāśi Chart (D1) */}
+        <div>
+          <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-[#C8321D]">
+            RĀŚI CHART (D1)
+          </h3>
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Chart style">
+            <button
+              type="button"
+              onClick={() => setDisplayStyle("south")}
+              className={`cursor-pointer rounded-[2px] px-4 py-2 text-xs font-semibold transition-colors ${
+                displayStyle === "south"
+                  ? "bg-[#C8321D] text-white"
+                  : "border border-[#D8E5D9] bg-[#F6FAF7] text-[#30231E]"
+              }`}
+            >
+              South Indian style
+            </button>
+            <button
+              type="button"
+              onClick={() => setDisplayStyle("north")}
+              className={`cursor-pointer rounded-[2px] px-4 py-2 text-xs font-semibold transition-colors ${
+                displayStyle === "north"
+                  ? "bg-[#C8321D] text-white"
+                  : "border border-[#D8E5D9] bg-[#F6FAF7] text-[#30231E]"
+              }`}
+            >
+              North Indian style
+            </button>
+          </div>
+          <div className="mt-4">
+            <VedicChartGrid
+              style={displayStyle}
+              data={buildD1Occupants(astro)}
+              chartLabel="Rāśi chart (D1)"
+            />
+            <p className="mt-2 text-[11px] text-[#6B5A4E]">
+              Rāśi chart (D1), {styleLabel}: the signs keep fixed cells, Meṣa is the second cell of the top row, read clockwise. The lagna cell is marked La; (R) marks a retrograde graha.
+            </p>
+          </div>
+        </div>
+
+        {/* Doṣas in your horoscope */}
+        <section className="border-t border-[#EFEAE6] pt-8">
+          <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-[#C8321D]">
+            DOṢAS IN YOUR HOROSCOPE
+          </h3>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-[4px] border border-[#E6E0DA] bg-white p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#30231E]">Kuja (Maṅgala) Doṣa</span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                    astro.diagnostics.kujaDosha.present
+                      ? "bg-[#FDF1E8] text-[#C8321D]"
+                      : "bg-[#F6FBF5] text-[#2F6B4F]"
+                  }`}
+                >
+                  {astro.diagnostics.kujaDosha.present
+                    ? astro.diagnostics.kujaDosha.exemptions.length > 0
+                      ? "Present (Exempted)"
+                      : "Present"
+                    : "Absent"}
+                </span>
+              </div>
+              {astro.diagnostics.kujaDosha.exemptions.length > 0 && (
+                <p className="mt-2 text-xs text-[#6B5A4E]">
+                  {astro.diagnostics.kujaDosha.exemptions.join(" ")}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-[4px] border border-[#E6E0DA] bg-white p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#30231E]">Pitṛ Doṣa</span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                    astro.diagnostics.pitruDosha.present
+                      ? "bg-[#FDF1E8] text-[#C8321D]"
+                      : "bg-[#F6FBF5] text-[#2F6B4F]"
+                  }`}
+                >
+                  {astro.diagnostics.pitruDosha.present ? "Present" : "Absent"}
+                </span>
+              </div>
+              {astro.diagnostics.pitruDosha.reasons.length > 0 && (
+                <p className="mt-2 text-xs text-[#6B5A4E]">
+                  {astro.diagnostics.pitruDosha.reasons.join(" ")}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-[4px] border border-[#E6E0DA] bg-white p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#30231E]">Kula Devatā Śāpa</span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                    astro.diagnostics.kulaDevataSapa.present
+                      ? "bg-[#FDF1E8] text-[#C8321D]"
+                      : "bg-[#F6FBF5] text-[#2F6B4F]"
+                  }`}
+                >
+                  {astro.diagnostics.kulaDevataSapa.present ? "Indicated" : "Absent"}
+                </span>
+              </div>
+              {astro.diagnostics.kulaDevataSapa.reasons.length > 0 && (
+                <p className="mt-2 text-xs text-[#6B5A4E]">
+                  {astro.diagnostics.kulaDevataSapa.reasons.join(" ")}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-[4px] border border-[#E6E0DA] bg-white p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#30231E]">Upapada Marital Sustenance</span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                    astro.diagnostics.upapadaViyoga.present
+                      ? "bg-[#FDF1E8] text-[#C8321D]"
+                      : "bg-[#F6FBF5] text-[#2F6B4F]"
+                  }`}
+                >
+                  {astro.diagnostics.upapadaViyoga.present ? "Afflicted" : "Supported"}
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-[#6B5A4E]">
+                Upapada Lagna: {toRasiIast(astro.diagnostics.upapadaViyoga.upapadaRasi)} · 2nd from UL:{" "}
+                {toRasiIast(astro.diagnostics.upapadaViyoga.secondFromULRasi)}
+              </p>
+            </div>
+          </div>
+
+          <RagEvidenceBlock section={report.overview} title="Doṣa Overview" />
+          <RagEvidenceBlock section={report.kujaDosha} title="Kuja (Maṅgala) Doṣa" />
+          <RagEvidenceBlock section={report.pitruDosha} title="Pitṛ Doṣa &amp; Māndi Affliction" />
+          <RagEvidenceBlock section={report.kulaDevataSapa} title="Kula Devatā Śāpa (5th Bhāva)" />
+          <RagEvidenceBlock section={report.upapadaViyoga} title="Upapada &amp; Marital Sustenance" />
+          <RagEvidenceBlock section={report.remedies} title="Classical Remedies &amp; Parihāra" />
+        </section>
+      </div>
+    )}
+    </div>
   );
 }
