@@ -101,14 +101,16 @@ export function JyotishaKnowledgeSection() {
           <h2 className={HEADING}>THE EYE OF ALL WISDOM (VEDĀṄGA CAKṢUḤ)</h2>
           <OlaichuvadiShloka
             sanskrit={[
-              "शब्दशास्त्रं मुखं ज्यौतिषं चक्षुषी श्रोत्रमुक्तं निरुक्तं च कल्पः करौ ।",
-              "वेदाः किलेदं विहितं तु कर्म ज्योतिष मुख्यता चाङ्गमध्येऽस्य तेनोच्यते ।",
-              "संयुतोऽपीतरैः कर्णानासादिभिः चक्षुषाङ्गेन हीनो न किञ्चित्करः ॥",
+              "शब्दशास्त्रं मुखं ज्योतिषं चक्षुषी श्रोत्रमुक्तं निरुक्तं च कल्पः करौ ।",
+              "या तु शिक्षास्य वेदस्य सा नासिका पादपद्मद्वयं छन्द आद्यैर्बुधैः ॥",
+              "वेदचक्षुः किलेदं स्मृतं ज्योतिषं मुख्यता चाङ्गमध्येऽस्य तेनोच्यते ।",
+              "संयुतोऽपीतरैः कर्णनासादिभिश्चक्षुषाङ्गेन हीनो न किञ्चित्करः ॥"
             ]}
             transliteration={[
-              "śabdaśāstram mukham jyautiṣam cakṣuṣi śrotramuktam niruktam ca kalpaḥ karau |",
-              "vedāḥ kiledaṃ vihitam tu karma jyotiṣa mukhyatāṅgamadhye'sya tenocyate |",
-              "saṃyuto'pitāraḥ karṇanāsādibhiḥ cakṣuṣāṅgena hīno na kiñcitkaraḥ ||",
+              "śabdaśāstraṁ mukhaṁ jyotiṣaṁ cakṣuṣī śrotramuktaṁ niruktaṁ ca kalpaḥ karau |",
+              "yā tu śikṣāsya vedasya sā nāsikā pādapadmadvayaṁ chanda ādyairbudhaiḥ ||",
+              "vedacakṣuḥ kiledaṁ smṛtaṁ jyotiṣaṁ mukhyatā cāṅgamadhye’sya tenocyate |",
+              "saṁyuto’pītaraiḥ karṇanāsādibhiścakṣuṣāṅgena hīno na kiñcitkaraḥ ||"
             ]}
             translation={
               '"Grammar is the face, rituals are the hands, but Jyotisha is the eyes of the Veda. All wisdom exists to guide righteous action, but without eyes, even a person endowed with ears, hands, and feet cannot see where they walk or what they do. Therefore, Jyotisha holds the supreme place as the eye of vision."'
