@@ -1,3 +1,6 @@
+"use client";
+
+import { useLayoutEffect, useRef, useState } from "react";
 import { LotusDivider } from "@/shared/components/lotus-divider";
 
 // Olaichuvadi: a bright golden dried palm leaf. Fibers stay fine and
@@ -62,6 +65,7 @@ interface OlaichuvadiShlokaProps extends OlaichuvadiShlokaData {
   heading?: string;
   translationLabel?: string;
   sanskritOnly?: boolean;
+  animateEntrance?: boolean;
 }
 
 export function OlaichuvadiShloka({
@@ -71,11 +75,114 @@ export function OlaichuvadiShloka({
   translation,
   translationLabel = "Translation:",
   sanskritOnly = false,
+  animateEntrance = false,
 }: OlaichuvadiShlokaProps) {
-  return (
+  const manuscriptRef = useRef<HTMLDivElement>(null);
+  const [animationReady, setAnimationReady] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
+  const [textRevealed, setTextRevealed] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!animateEntrance) return;
+
+    const manuscript = manuscriptRef.current;
+    if (!manuscript) return;
+
+    const motionPreference = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+    let observer: IntersectionObserver | null = null;
+
+    const revealImmediately = () => {
+      observer?.disconnect();
+      setReducedMotion(true);
+      setAnimationReady(true);
+      setHasEntered(true);
+      setTextRevealed(true);
+    };
+
+    const handleMotionPreferenceChange = (event: MediaQueryListEvent) => {
+      if (event.matches) revealImmediately();
+    };
+
+    motionPreference.addEventListener("change", handleMotionPreferenceChange);
+
+    if (motionPreference.matches || !("IntersectionObserver" in window)) {
+      revealImmediately();
+    } else {
+      setAnimationReady(true);
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            setHasEntered(true);
+            observer?.disconnect();
+          }
+        },
+        { threshold: 0.15 }
+      );
+      observer.observe(manuscript);
+    }
+
+    return () => {
+      observer?.disconnect();
+      motionPreference.removeEventListener(
+        "change",
+        handleMotionPreferenceChange
+      );
+    };
+  }, [animateEntrance]);
+
+  const getRevealStyle = (index: number) => {
+    if (!animateEntrance) return {};
+
+    return {
+      opacity: animationReady && !textRevealed && !reducedMotion ? 0 : 1,
+      transitionProperty: "opacity",
+      transitionDuration: reducedMotion ? "0ms" : "800ms",
+      transitionTimingFunction: "ease",
+      transitionDelay:
+        textRevealed && !reducedMotion ? `${index * 140}ms` : "0ms",
+    };
+  };
+
+  const headingOffset = heading ? 1 : 0;
+  const transliterationOffset = headingOffset + sanskrit.length;
+  const translationOffset =
+    transliterationOffset + (transliteration?.length ?? 0);
+
+  const manuscript = (
     <div
       className={PALM_LEAF_STRIP_CLASS}
-      style={{ ...PALM_LEAF_STRIP_STYLE, fontFamily: SERIF_FONT }}
+      style={{
+        ...PALM_LEAF_STRIP_STYLE,
+        fontFamily: SERIF_FONT,
+        ...(animateEntrance
+          ? {
+              transform:
+                animationReady && !hasEntered && !reducedMotion
+                  ? "translateX(calc(-100vw - 100%))"
+                  : "translateX(0)",
+              transition:
+                reducedMotion || (animationReady && !hasEntered)
+                  ? "none"
+                  : "transform 1400ms cubic-bezier(0.22, 1, 0.36, 1)",
+              willChange:
+                animationReady && !hasEntered && !reducedMotion
+                  ? "transform"
+                  : "auto",
+            }
+          : {}),
+      }}
+      onTransitionEnd={(event) => {
+        if (
+          animateEntrance &&
+          hasEntered &&
+          event.propertyName === "transform"
+        ) {
+          setTextRevealed(true);
+        }
+      }}
     >
       <div
         aria-hidden="true"
@@ -100,18 +207,23 @@ export function OlaichuvadiShloka({
         {heading ? (
           <h4
             className="mb-2 text-center text-[13px] font-semibold tracking-[0.08em]"
-            style={{ ...INSCRIBED_TEXT_STYLE, color: DARK_BROWN_TEXT }}
+            style={{
+              ...INSCRIBED_TEXT_STYLE,
+              color: DARK_BROWN_TEXT,
+              ...getRevealStyle(0),
+            }}
           >
             {heading}
           </h4>
         ) : null}
-        {sanskrit.map((line) => (
+        {sanskrit.map((line, index) => (
           <p
             key={line}
             style={{
               ...INSCRIBED_TEXT_STYLE,
               color: DARK_BROWN_TEXT,
               fontFamily: SANSKRIT_FONT,
+              ...getRevealStyle(headingOffset + index),
             }}
             className="text-center text-[15px] font-bold leading-7 tracking-[0.005em]"
           >
@@ -123,8 +235,13 @@ export function OlaichuvadiShloka({
             className="mt-3 text-center text-[14px] leading-6"
             style={{ color: DARK_BROWN_TEXT, fontFamily: SERIF_FONT }}
           >
-            {transliteration.map((line) => (
-              <p key={line}>{line}</p>
+            {transliteration.map((line, index) => (
+              <p
+                key={line}
+                style={getRevealStyle(transliterationOffset + index)}
+              >
+                {line}
+              </p>
             ))}
           </div>
         ) : null}
@@ -132,7 +249,13 @@ export function OlaichuvadiShloka({
           <>
             <LotusDivider variant="manuscript" />
             <div className="border-l border-[#B94A22]/50 pl-4">
-              <p className="text-[13px] leading-7" style={{ color: DARK_BROWN_TEXT }}>
+              <p
+                className="text-[13px] leading-7"
+                style={{
+                  color: DARK_BROWN_TEXT,
+                  ...getRevealStyle(translationOffset),
+                }}
+              >
                 <span className="font-semibold">{translationLabel}</span>{" "}
                 {translation}
               </p>
@@ -140,6 +263,14 @@ export function OlaichuvadiShloka({
           </>
         ) : null}
       </div>
+    </div>
+  );
+
+  if (!animateEntrance) return manuscript;
+
+  return (
+    <div ref={manuscriptRef} style={{ overflowX: "clip" }}>
+      {manuscript}
     </div>
   );
 }

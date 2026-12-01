@@ -3,7 +3,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/shared/providers/theme-provider";
 import { ActiveSectionProvider } from "@/shared/providers/active-section-provider";
-import { NavigationLoadingProvider } from "@/shared/providers/navigation-loading-provider";
+import {
+  NavigationLoadingOverlay,
+  NavigationLoadingProvider,
+} from "@/shared/providers/navigation-loading-provider";
 import { TooltipProvider } from "@/shared/ui/tooltip";
 import { Header } from "@/shared/layout/header";
 import { SiteFooter } from "@/shared/layout/site-footer";
@@ -36,22 +39,23 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased scroll-smooth`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <ActiveSectionProvider>
-            <TooltipProvider>
-              <NavigationLoadingProvider>
+        <NavigationLoadingProvider>
+          <NavigationLoadingOverlay />
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <ActiveSectionProvider>
+              <TooltipProvider>
                 <Header />
                 <main className="flex-1">{children}</main>
                 <SiteFooter />
-              </NavigationLoadingProvider>
-            </TooltipProvider>
-          </ActiveSectionProvider>
-        </ThemeProvider>
+              </TooltipProvider>
+            </ActiveSectionProvider>
+          </ThemeProvider>
+        </NavigationLoadingProvider>
       </body>
     </html>
   );

@@ -31,9 +31,9 @@ export function HomePage() {
         </div>
       </div>
 
-      <div className="scroll-mt-24">
+      {/* <div className="scroll-mt-24">
         <HomeToolsTabs />
-      </div>
+      </div> */}
       <span id="contact" aria-hidden="true" className="block scroll-mt-24" />
     </>
   );

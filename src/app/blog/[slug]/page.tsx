@@ -1,13 +1,20 @@
 import { LotusDivider } from "@/shared/components/lotus-divider";
 import type { Metadata } from "next";
+import type { ComponentProps } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   BLOG_POSTS,
   getBlogPostBySlug,
 } from "@/features/blog/blog-posts";
-import { OlaichuvadiShloka } from "@/features/blog/components/olaichuvadi-shloka";
+import {
+  OlaichuvadiShloka as BaseOlaichuvadiShloka,
+} from "@/features/blog/components/olaichuvadi-shloka";
 import { TableOfContents } from "@/features/blog/components/table-of-contents";
+
+const OlaichuvadiShloka = (
+  props: ComponentProps<typeof BaseOlaichuvadiShloka>
+) => <BaseOlaichuvadiShloka {...props} animateEntrance />;
 
 // The entire article body depends on the route slug, so this segment is
 // allowed to block rather than stream a URL-independent instant shell.
@@ -2519,7 +2526,7 @@ export default async function BlogArticlePage({
           />
           <div
             className="mt-5 rounded-sm border border-[#E4DFDA] border-l-4 border-l-[#D9A94F] bg-[#FFFDF6] px-5 py-6 sm:px-7 sm:py-7"
-            style={{ fontFamily: SANS_FONT }}
+            style={{ fontFamily: SERIF_FONT }}
           >
             <div className="space-y-4 text-[14px] leading-7 text-[#4A453F] sm:text-[15px] sm:leading-[1.85]">
               <p>

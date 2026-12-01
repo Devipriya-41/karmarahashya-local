@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LotusDivider } from "@/shared/components/lotus-divider";
-import { PredictionForm } from "@/features/predictions/components/prediction-form";
+import { PredictionForm } from "@/features/birth-chart/components/prediction-form";
 
 const SERIF_FONT = "Georgia, 'Times New Roman', serif";
 

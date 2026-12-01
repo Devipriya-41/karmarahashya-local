@@ -4,6 +4,8 @@ import * as React from "react";
 
 export type NavigationLoadingContextValue = {
   setSuspenseLoading: (active: boolean) => void;
+  visible: boolean;
+  revealing: boolean;
 };
 
 export const NavigationLoadingContext =

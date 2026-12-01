@@ -3,10 +3,24 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { NavigationLoadingScreen } from "@/shared/components/navigation-loading-screen";
-import { NavigationLoadingContext } from "@/shared/providers/navigation-loading-context";
+import {
+  NavigationLoadingContext,
+  useNavigationLoadingContext,
+} from "@/shared/providers/navigation-loading-context";
 
 const MIN_VISIBLE_MS = 280;
+const INITIAL_OM_VISIBLE_MS = 3000;
 const SAFETY_TIMEOUT_MS = 8000;
+const REVEAL_MS = 900;
+
+function getInitialVisibleAt() {
+  if (typeof performance === "undefined") return 0;
+  const paintEntries = performance.getEntriesByType?.("paint") ?? [];
+  const firstContentfulPaint = paintEntries.find(
+    (entry) => entry.name === "first-contentful-paint"
+  );
+  return firstContentfulPaint?.startTime || performance.now();
+}
 
 export function NavigationLoadingProvider({
   children,
@@ -16,10 +30,15 @@ export function NavigationLoadingProvider({
   const pathname = usePathname();
   const [isNavigating, setIsNavigating] = React.useState(false);
   const [suspenseLoading, setSuspenseLoading] = React.useState(false);
+  const [initialLoading, setInitialLoading] = React.useState(true);
+  const [revealing, setRevealing] = React.useState(false);
   const lastPathname = React.useRef(pathname);
   const startedAt = React.useRef(0);
   const safetyTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const revealTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const initialRevealStarted = React.useRef(false);
+  const initialVisibleAt = React.useRef(0);
 
   const clearTimers = React.useCallback(() => {
     if (safetyTimer.current) clearTimeout(safetyTimer.current);
@@ -27,6 +46,69 @@ export function NavigationLoadingProvider({
     safetyTimer.current = null;
     hideTimer.current = null;
   }, []);
+
+  const finishInitialLoad = React.useCallback(() => {
+    if (initialRevealStarted.current) return;
+    initialRevealStarted.current = true;
+
+    setInitialLoading(false);
+    setRevealing(true);
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    revealTimer.current = setTimeout(
+      () => setRevealing(false),
+      reducedMotion ? 0 : REVEAL_MS
+    );
+  }, []);
+
+  React.useEffect(() => {
+    let firstFrame = 0;
+    let secondFrame = 0;
+    let minVisibleTimer: ReturnType<typeof setTimeout> | null = null;
+    let ready = false;
+    let minVisibleElapsed = false;
+
+    const startReveal = () => {
+      if (initialRevealStarted.current || !ready || !minVisibleElapsed) return;
+      firstFrame = window.requestAnimationFrame(() => {
+        secondFrame = window.requestAnimationFrame(finishInitialLoad);
+      });
+    };
+
+    const handleReady = () => {
+      ready = true;
+      startReveal();
+    };
+
+    if (!initialVisibleAt.current) {
+      initialVisibleAt.current = getInitialVisibleAt();
+    }
+    const remaining = Math.max(
+      0,
+      INITIAL_OM_VISIBLE_MS - (performance.now() - initialVisibleAt.current)
+    );
+    minVisibleTimer = setTimeout(() => {
+      minVisibleElapsed = true;
+      startReveal();
+    }, remaining);
+
+    if (document.readyState === "complete") {
+      handleReady();
+    } else {
+      window.addEventListener("load", handleReady, { once: true });
+    }
+
+    return () => {
+      window.removeEventListener("load", handleReady);
+      if (minVisibleTimer) clearTimeout(minVisibleTimer);
+      if (firstFrame) window.cancelAnimationFrame(firstFrame);
+      if (secondFrame) window.cancelAnimationFrame(secondFrame);
+      if (revealTimer.current) clearTimeout(revealTimer.current);
+    };
+  }, [finishInitialLoad]);
 
   const show = React.useCallback(() => {
     clearTimers();
@@ -96,16 +178,23 @@ export function NavigationLoadingProvider({
     };
   }, [clearTimers, show]);
 
+  const visible =
+    initialLoading || revealing || (isNavigating && !suspenseLoading);
+
   const contextValue = React.useMemo(
-    () => ({ setSuspenseLoading }),
-    [setSuspenseLoading]
+    () => ({ setSuspenseLoading, visible, revealing }),
+    [setSuspenseLoading, visible, revealing]
   );
-  const visible = isNavigating && !suspenseLoading;
 
   return (
     <NavigationLoadingContext.Provider value={contextValue}>
       {children}
-      {visible ? <NavigationLoadingScreen /> : null}
     </NavigationLoadingContext.Provider>
   );
+}
+
+export function NavigationLoadingOverlay() {
+  const { visible, revealing } = useNavigationLoadingContext();
+  if (!visible) return null;
+  return <NavigationLoadingScreen revealing={revealing} />;
 }

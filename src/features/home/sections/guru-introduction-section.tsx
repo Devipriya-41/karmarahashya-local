@@ -73,6 +73,7 @@ export function JyotishaKnowledgeSection() {
         <article className={BLOCK}>
           <h2 className={HEADING}>JYOTISHA AS A LAMP IN THE DARKNESS</h2>
           <OlaichuvadiShloka
+            animateEntrance
             sanskrit={[
               "कर्मार्जितं पूर्वभवे सदादि यत्तस्य पक्तिं समभिव्यनक्ति ।",
               "सूर्यादयो रात्रिदिवं जनानां दीपो यथा वस्तु तमःप्रविष्टम् ॥",
@@ -100,6 +101,7 @@ export function JyotishaKnowledgeSection() {
         <article className={`${BLOCK} border-t border-[#E8A79A]/60 pt-8`}>
           <h2 className={HEADING}>THE EYE OF ALL WISDOM (VEDĀṄGA CAKṢUḤ)</h2>
           <OlaichuvadiShloka
+            animateEntrance
             sanskrit={[
               "शब्दशास्त्रं मुखं ज्योतिषं चक्षुषी श्रोत्रमुक्तं निरुक्तं च कल्पः करौ ।",
               "या तु शिक्षास्य वेदस्य सा नासिका पादपद्मद्वयं छन्द आद्यैर्बुधैः ॥",
@@ -132,6 +134,7 @@ export function JyotishaKnowledgeSection() {
         <article className={`${BLOCK} border-t border-[#E8A79A]/60 pt-8`}>
           <h2 className={HEADING}>THE CROWN JEWEL OF KNOWLEDGE</h2>
           <OlaichuvadiShloka
+            animateEntrance
             sanskrit={[
               "यथा शिखा मयूराणां नागानां मणयो यथा ।",
               "तद्वद् वेदाङ्गशास्त्राणां ज्योतिषं मूर्धनि स्थितम् ॥",
@@ -173,6 +176,7 @@ export function JyotishaKnowledgeSection() {
         <article className={`${BLOCK} border-t border-[#E8A79A]/60 pt-8`}>
           <h2 className={HEADING}>WHO IS ELIGIBLE TO SEEK JYOTISHA VIDYA?</h2>
           <OlaichuvadiShloka
+            animateEntrance
             sanskrit={[
               "ज्ञानान्विताय सुहृदे शुभदाय शुद्ध-धीमत्कथासु निपुणाय गुरोः प्रियाय ।",
               "ज्योतिर्विदां प्रवचनाय विनीतभाव-युक्ताय शास्त्रमिदमर्थवदुच्यतेऽत्र ॥",
