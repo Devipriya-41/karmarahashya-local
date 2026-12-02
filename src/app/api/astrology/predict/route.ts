@@ -8,6 +8,7 @@ import { runDeepDiagnostics } from "@/lib/astrology/diagnostics";
 import { routeSeekerQuery } from "@/lib/astrology/routing";
 import { generateCanonicalPrediction } from "@/lib/rag/astrology-generator";
 import { generateChartGroundedPrediction } from "@/lib/rag/chart-prediction";
+import { generateFocusedQueryPrediction } from "@/lib/rag/query-prediction";
 
 export async function POST(req: NextRequest) {
   try {
@@ -76,6 +77,9 @@ export async function POST(req: NextRequest) {
       },
       diagnostics,
       runningDasha: astro.runningDasha,
+      panchanga: astro.panchanga,
+      dashaTimeline: astro.dashaTimeline,
+      charaKarakas: astro.charaKarakas,
       userQueries: {
         firstQuery,
         secondQuery,
@@ -97,6 +101,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         ...predictionPayload,
+      });
+    }
+
+    if (mode === "focused") {
+      const focused = await generateFocusedQueryPrediction(
+        chartData,
+        firstQuery,
+        secondQuery
+      );
+
+      return NextResponse.json({
+        success: true,
+        astrologyData: chartData,
+        routedBhavas,
+        focused,
+        sources: focused.sources,
+        model: focused.model,
       });
     }
 

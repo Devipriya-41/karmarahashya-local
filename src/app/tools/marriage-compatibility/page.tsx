@@ -1,3 +1,4 @@
+import { LotusDivider } from "@/shared/components/lotus-divider";
 import type { Metadata } from "next";
 import { MarriageCompatibilityForm } from "@/features/compatibility/components/marriage-compatibility-form";
 
@@ -20,14 +21,10 @@ export default function MarriageCompatibilityPage() {
           Marriage Compatibility
         </h1>
 
-        <div
-          aria-hidden="true"
+        <LotusDivider
           className="mx-auto mt-5 flex items-center justify-center gap-3"
-        >
-          <span className="h-px w-12 bg-[#C8321D]/50" />
-          <span className="size-1.5 rotate-45 border border-[#C8321D]" />
-          <span className="h-px w-12 bg-[#C8321D]/50" />
-        </div>
+          lineClassName="h-px w-12 bg-[#C8321D]/50"
+        />
 
         <MarriageCompatibilityForm />
       </div>

@@ -1,3 +1,5 @@
+import { LotusDivider } from "@/shared/components/lotus-divider";
+
 const SERIF_FONT = "Georgia, 'Times New Roman', serif";
 
 interface GocaraToolPageProps {
@@ -16,14 +18,10 @@ export function GocaraToolPage({ title, description }: GocaraToolPageProps) {
           {title}
         </h1>
 
-        <div
-          aria-hidden="true"
+        <LotusDivider
           className="mx-auto mt-5 flex items-center justify-center gap-3"
-        >
-          <span className="h-px w-12 bg-[#C8321D]/50" />
-          <span className="size-1.5 rotate-45 border border-[#C8321D]" />
-          <span className="h-px w-12 bg-[#C8321D]/50" />
-        </div>
+          lineClassName="h-px w-12 bg-[#C8321D]/50"
+        />
 
         <div className="mt-8 rounded-[6px] border border-[#E2DED9] border-t-2 border-t-[#C8321D] bg-white px-6 py-8 shadow-[0_18px_40px_-28px_rgba(48,35,30,0.45)] sm:px-10 sm:py-10">
           <p className="text-center text-[16px] leading-relaxed text-[#30231E] sm:text-[18px]">

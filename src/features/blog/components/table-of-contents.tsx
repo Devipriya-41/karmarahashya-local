@@ -1,3 +1,7 @@
+"use client";
+
+import * as React from "react";
+
 const ACCENT_HEADING_CLASS =
   "text-[20px] font-bold leading-snug text-[#B08434] sm:text-[23px]";
 
@@ -6,6 +10,8 @@ const TOC_PANEL_CLASS =
 
 const TOC_LINK_CLASS =
   "break-words text-[14px] leading-7 text-[#1D4ED8] underline decoration-[#1D4ED8]/40 underline-offset-4 transition-colors hover:text-[#1E40AF] hover:decoration-[#1E40AF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9A94F] sm:text-[15px]";
+
+const SCROLL_OFFSET_TOLERANCE = 12;
 
 export interface TableOfContentsItem {
   id: string;
@@ -30,6 +36,38 @@ export function TableOfContents({
     (column) => column.length > 0
   );
 
+  const handleAnchorClick = (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    id: string
+  ) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    const target = document.getElementById(id);
+    if (!target) return;
+
+    event.preventDefault();
+
+    const header = document.querySelector("header");
+    const headerHeight = header?.getBoundingClientRect().height ?? 0;
+    target.style.scrollMarginTop = `${headerHeight + SCROLL_OFFSET_TOLERANCE}px`;
+
+    const hash = `#${id}`;
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, "", hash);
+    }
+
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <section aria-labelledby={headingId} className={className}>
       <div className={TOC_PANEL_CLASS}>
@@ -41,7 +79,11 @@ export function TableOfContents({
             <ol key={columnIndex} className="space-y-2">
               {column.map((item) => (
                 <li key={item.id} className="min-w-0">
-                  <a href={`#${item.id}`} className={TOC_LINK_CLASS}>
+                  <a
+                    href={`#${item.id}`}
+                    className={TOC_LINK_CLASS}
+                    onClick={(event) => handleAnchorClick(event, item.id)}
+                  >
                     {item.label}
                   </a>
                 </li>

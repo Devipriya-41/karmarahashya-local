@@ -20,7 +20,7 @@ export const pool =
     connectionString,
     max: 10,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 15000,
+    connectionTimeoutMillis: 3000,
   });
 
 if (process.env.NODE_ENV !== "production") {

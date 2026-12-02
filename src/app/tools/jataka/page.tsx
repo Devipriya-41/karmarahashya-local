@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LotusDivider } from "@/shared/components/lotus-divider";
 import { JatakaForm } from "@/features/birth-chart/components/jataka-form";
 
 const SERIF_FONT = "Georgia, 'Times New Roman', serif";
@@ -17,9 +18,9 @@ export default function JatakaPage() {
           Birth Chart Generator (Jātaka)
         </h1>
 
-        <div
-          aria-hidden="true"
-          className="mx-auto mt-5 h-px w-16 bg-[#C8321D]"
+        <LotusDivider
+          className="mx-auto mt-5 flex items-center justify-center gap-2"
+          lineClassName="h-px w-8 bg-[#C8321D]"
         />
 
         <JatakaForm />

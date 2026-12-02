@@ -1,5 +1,6 @@
 "use client";
 
+import { LotusDivider } from "@/shared/components/lotus-divider";
 import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
@@ -266,14 +267,10 @@ export function SuryaSankrantiPage() {
           Surya Sankranti
         </h1>
 
-        <div
-          aria-hidden="true"
+        <LotusDivider
           className="mx-auto mt-5 flex items-center justify-center gap-3"
-        >
-          <span className="h-px w-12 bg-[#C8321D]/50" />
-          <span className="size-1.5 rotate-45 border border-[#C8321D]" />
-          <span className="h-px w-12 bg-[#C8321D]/50" />
-        </div>
+          lineClassName="h-px w-12 bg-[#C8321D]/50"
+        />
 
         <nav
           ref={onThisPageNavRef}

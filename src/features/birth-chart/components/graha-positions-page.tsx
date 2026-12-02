@@ -1,5 +1,6 @@
 "use client";
 
+import { LotusDivider } from "@/shared/components/lotus-divider";
 import * as React from "react";
 import { RasiChart, type ChartStyle } from "@/features/birth-chart/components/rasi-chart";
 import { SAMPLE_GRAHA_POSITIONS } from "@/features/birth-chart/data/graha-sample";
@@ -30,14 +31,10 @@ export function GrahaPositionsPage() {
         >
           Today&apos;s Planetary Positions
         </h1>
-        <div
-          aria-hidden="true"
+        <LotusDivider
           className="mx-auto mt-4 flex items-center justify-center gap-2"
-        >
-          <span className="h-px w-10 bg-[#E8A79A]" />
-          <span className="size-1.5 rotate-45 border border-[#C8321D]" />
-          <span className="h-px w-10 bg-[#E8A79A]" />
-        </div>
+          lineClassName="h-px w-10 bg-[#E8A79A]"
+        />
 
         <div className="mt-10 rounded-[4px] border border-[#E3E9E3] border-t border-t-[#C8321D] bg-white px-5 py-6 shadow-[0_10px_24px_-18px_rgba(48,35,30,0.32)] sm:px-8 sm:py-8">
           <form onSubmit={showSample}>
