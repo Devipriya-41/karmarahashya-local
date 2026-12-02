@@ -1,11 +1,20 @@
+import { LotusDivider } from "@/shared/components/lotus-divider";
 import type { Metadata } from "next";
+import type { ComponentProps } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   BLOG_POSTS,
   getBlogPostBySlug,
 } from "@/features/blog/blog-posts";
+import {
+  OlaichuvadiShloka as BaseOlaichuvadiShloka,
+} from "@/features/blog/components/olaichuvadi-shloka";
 import { TableOfContents } from "@/features/blog/components/table-of-contents";
+
+const OlaichuvadiShloka = (
+  props: ComponentProps<typeof BaseOlaichuvadiShloka>
+) => <BaseOlaichuvadiShloka {...props} animateEntrance />;
 
 // The entire article body depends on the route slug, so this segment is
 // allowed to block rather than stream a URL-independent instant shell.
@@ -13,6 +22,9 @@ export const instant = false;
 
 const SERIF_FONT =
   "Georgia, 'Times New Roman', 'Noto Serif Devanagari', 'Nirmala UI', serif";
+
+const SANS_FONT =
+  "Arial, 'Helvetica Neue', 'Noto Sans Devanagari', 'Nirmala UI', sans-serif";
 
 const ACCENT_HEADING_CLASS =
   "text-[20px] font-bold leading-snug text-[#B08434] sm:text-[23px]";
@@ -60,43 +72,6 @@ const NAKSHATRA_HEADING_CLASS =
 
 const NAKSHATRA_SUBHEADING_CLASS =
   "text-[14px] font-bold uppercase tracking-[0.08em] text-[#8A6A2F] sm:text-[15px]";
-
-// Olaichuvadi: a wide, golden dried palm leaf. Fibers are kept fine and
-// irregular (never wood-like grooves), and all text stays selectable HTML.
-const SANSKRIT_FONT =
-  "'Noto Serif Devanagari', Georgia, 'Times New Roman', 'Nirmala UI', serif";
-
-const PALM_LEAF_STRIP_CLASS =
-  "relative isolate rounded-[10px_18px_12px_16px] px-7 py-5 sm:px-10 sm:py-6";
-
-const PALM_LEAF_STRIP_STYLE = {
-  backgroundColor: "#E6C66F",
-  backgroundImage: [
-    // Fine, low-contrast fibers with uneven spacing
-    "repeating-linear-gradient(to bottom, rgba(197, 164, 90, 0) 0px, rgba(197, 164, 90, 0) 2px, rgba(197, 164, 90, 0.18) 3px, rgba(197, 164, 90, 0) 4px, rgba(197, 164, 90, 0) 7px)",
-    "repeating-linear-gradient(to bottom, rgba(245, 227, 168, 0) 0px, rgba(245, 227, 168, 0) 4px, rgba(245, 227, 168, 0.18) 5px, rgba(245, 227, 168, 0) 6px, rgba(245, 227, 168, 0) 13px)",
-    // Pale-yellow, muted-honey, and warm-beige natural variation
-    "radial-gradient(ellipse at 18% 30%, rgba(245, 227, 168, 0.28) 0%, rgba(245, 227, 168, 0) 55%)",
-    "radial-gradient(ellipse at 78% 72%, rgba(184, 149, 69, 0.12) 0%, rgba(184, 149, 69, 0) 50%)",
-    "linear-gradient(to bottom, rgba(240, 217, 143, 0.18) 0%, rgba(240, 217, 143, 0) 24%, rgba(184, 149, 69, 0.06) 72%, rgba(184, 149, 69, 0.12) 100%)",
-    // Gently worn and darkened edges
-    "linear-gradient(to right, rgba(184, 149, 69, 0.22) 0%, rgba(184, 149, 69, 0) 6%, rgba(184, 149, 69, 0) 94%, rgba(184, 149, 69, 0.22) 100%)",
-  ].join(", "),
-  boxShadow: "0 1px 3px rgba(92, 64, 28, 0.14)",
-} as const;
-
-const INSCRIBED_TEXT_STYLE = {
-  textShadow:
-    "0 1px 0 rgba(255, 243, 205, 0.35), 0 -1px 0 rgba(74, 46, 18, 0.18)",
-} as const;
-
-const PALM_ROPE_STYLE = {
-  backgroundImage: [
-    "repeating-linear-gradient(105deg, rgba(46, 28, 12, 0.18) 0px, rgba(46, 28, 12, 0.18) 1px, transparent 1px, transparent 4px)",
-    "linear-gradient(to bottom, #A87940 0%, #7A4F26 45%, #4C2F16 100%)",
-  ].join(", "),
-  boxShadow: "0 1px 1px rgba(56, 36, 16, 0.35)",
-} as const;
 
 const RITUAL_CARD_CLASS =
   "rounded-sm border border-[#E4DDF2] bg-[#F7F4FB] px-5 py-5 sm:px-6";
@@ -203,7 +178,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
     shlokas: [
       {
         sanskrit: [
-          "प्रियभूषणः सुरूपः सुभगो दक्षोऽश्विनीसुतो मतिमांश्च ।",
+          "प्रियभूषणः सुरूपः सुभगो दक्षोऽश्विनीषु मतिमांश्च ।",
         ],
         transliteration: [
           "priyabhūṣaṇaḥ surūpaḥ subhago dakṣo’śvinīṣu matimāṃśca |",
@@ -214,7 +189,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
       {
         sanskrit: [
           "सदैव सेवाभ्युदितो विनीतः सत्यन्वितः प्राप्तसमस्तसम्पत् ।",
-          "योषाविभूषात्मजभृतोऽसौ स्वादश्विनो जन्मनि मानवस्य ॥१॥",
+          "योषाविभूषात्मजभूरितोषः स्यादश्विनो जन्मनि मानवस्य ॥१॥",
         ],
         transliteration: [
           "sadaiva sevābhyudito vinītaḥ satyānvitaḥ prāptasamastasampat |",
@@ -642,7 +617,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
       },
       {
         sanskrit: [
-          "प्रभुमित्रः कृताश्रयत्नः सद्रत्नाभिकरभूषणाढ्यः । दाता धरित्रीवसुभिः समेतः पुनर्वसुर्यस्य भवेत्प्रसूता ॥७॥",
+          "प्रभूतमित्रः कृतशास्त्रयत्नः सद्रत्नचामीकरभूषणाढ्यः । दाता धरित्रीवसुभिः समेतः पुनर्वसुर्यस्य भवेत्प्रसूता ॥७॥",
         ],
         transliteration: [
           "prabhāmitraḥ kṛtāśastrayatnaḥ sadratnābhikārabhūṣaṇāḍhyaḥ | dātā dharitrīvasubhiḥ sametaḥ punarvasuryaśya bhavetprasūtā ||7||",
@@ -1012,7 +987,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
     shlokaDivider: true,
     shlokas: [
       {
-        sanskrit: ["सुभगो विद्याधनो भोगी सुखभाग्भवति फल्गुन्याम् ।"],
+        sanskrit: ["सुभगो विद्यात्तधनो भोगी सुखभाग्द्वितीयफल्गुन्याम् ।"],
         transliteration: [
           "subhago vidyādhano bhogī sukhabhāgbhavati phalgunyām |",
         ],
@@ -1022,7 +997,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
       {
         sanskrit: [
           "दाता दयालुः सुतरां सुशीलो विशालकीर्तिर्नृपतॆ प्रधानः ।",
-          "धीरो नरोऽत्यन्तमुदारः स्वच्छेदुत्तराफाल्गुनिका प्रसूतौ ॥१२॥",
+          "धीरो नरो’त्यन्तमृदुर् नरः स्याच्चेदुत्तराफाल्गुनिका प्रसूतौ ॥१२॥",
         ],
         transliteration: [
           "datā dayāluḥ sutaraṁ suśīlo viśālakīrtir nṛpate pradhānaḥ |",
@@ -1241,7 +1216,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
     shlokaDivider: true,
     shlokas: [
       {
-        sanskrit: ["दान्तो वणिक्कृपालुः प्रियवादधर्माश्रितः स्वाती ।"],
+        sanskrit: ["दान्तो वणिक्कृपालुः प्रियवाग्धर्माश्रितः स्वातौ ।"],
         transliteration: [
           "dānto vāṇikṛpāluḥ priyavāgdharmaśritaḥ svātī |",
         ],
@@ -1316,7 +1291,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
     shlokaDivider: true,
     shlokas: [
       {
-        sanskrit: ["ईर्ष्युलुब्धो द्युतिमान् वचनपटुः कलहकृत् विशाखासु ।"],
+        sanskrit: ["ईर्ष्युर्लुब्धो द्युतिमान् वचनपटुः कलहकृद् विशाखासु ।"],
         transliteration: [
           "īrṣyurlubdho dyutimān vacanapaṭuḥ kalahakṛd viśākhasu |",
         ],
@@ -1325,7 +1300,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
       },
       {
         sanskrit: [
-          "सदानुरक्तोऽग्निसुरक्रियायां धातुक्रियायामपि चोरसौम्यः ।",
+          "सदानुरक्तोऽग्निसुरक्रियायां धातुक्रियायामपि चोग्रसौम्यः ।",
           "यस्य प्रसूतौ च भवेद्विशाखा सखा न कस्यापि भवेनमनुष्यः ॥१६॥",
         ],
         transliteration: [
@@ -1395,7 +1370,7 @@ const NAKSHATRA_ARTICLE_CONTENT: Partial<
     shlokaDivider: true,
     shlokas: [
       {
-        sanskrit: ["आध्यो विदेशवासी क्षुधालुतृष्णानुराढासु ।"],
+        sanskrit: ["आढ्यो विदेशवासी क्षुधालुरटनोऽनुराधासु ।"],
         transliteration: ["ādhyo videśavāsī kṣudhālu ... anurāḍhāsu |"],
         translation:
           "Wealthy, a dweller in foreign lands, ever hungry and always wandering — such is the man born in Anurādhā.",
@@ -2236,85 +2211,12 @@ function NakshatraArticleDetails({
                   className="mx-3 h-px bg-[#6B4E2E]/35"
                 />
               ) : null}
-              <div
-                className={PALM_LEAF_STRIP_CLASS}
-                style={{ ...PALM_LEAF_STRIP_STYLE, fontFamily: SERIF_FONT }}
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-3 top-3 z-0"
-                >
-                  <span
-                    className="absolute inset-x-0 top-[5px] h-[3px] rounded-full"
-                    style={PALM_ROPE_STYLE}
-                  />
-                  <span className="absolute left-0 top-0 size-3 rounded-full bg-[#8A6532]/45">
-                    <span className="absolute inset-[2px] rounded-full bg-[#2C1B0E] shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]" />
-                    <span className="absolute left-[1px] right-[1px] top-[5px] h-[2px] rounded-full bg-[#7A4F26]" />
-                    <span className="absolute left-[3px] top-[3px] size-[3px] rounded-full bg-[#F3DEAA]/45" />
-                  </span>
-                  <span className="absolute right-0 top-0 size-3 rounded-full bg-[#8A6532]/45">
-                    <span className="absolute inset-[2px] rounded-full bg-[#2C1B0E] shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]" />
-                    <span className="absolute left-[1px] right-[1px] top-[5px] h-[2px] rounded-full bg-[#7A4F26]" />
-                    <span className="absolute left-[3px] top-[3px] size-[3px] rounded-full bg-[#F3DEAA]/45" />
-                  </span>
-                </div>
-                <div className="relative z-10">
-                  <h4
-                    className="mb-2 text-center text-[13px] font-semibold tracking-[0.08em] text-[#5A3E1E]"
-                    style={INSCRIBED_TEXT_STYLE}
-                  >
-                    {content.shlokaHeading ?? "॥ संस्कृत श्लोकः ॥"}
-                  </h4>
-                  {shloka.sanskrit.map((line) => (
-                    <p
-                      key={line}
-                      style={{
-                        ...INSCRIBED_TEXT_STYLE,
-                        fontFamily: SANSKRIT_FONT,
-                      }}
-                      className="text-center text-[15px] font-bold leading-7 tracking-[0.005em] text-[#33210F]"
-                    >
-                      {line}
-                    </p>
-                  ))}
-                  <div
-                    className="mt-3 text-center text-[14px] leading-6 text-[#6B4E2E]"
-                    style={{ fontFamily: SERIF_FONT }}
-                  >
-                    {shloka.transliteration.map((line, lineIndex) => (
-                      <p key={line}>
-                        {lineIndex === 0 ? (
-                          <>
-                            {/* <span className="font-semibold text-[#8A6A2F]">
-                              Transliteration:
-                            </span>{" "} */}
-                            {line}
-                          </>
-                        ) : (
-                          line
-                        )}
-                      </p>
-                    ))}
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="mx-auto my-3 flex w-24 items-center justify-center gap-2"
-                  >
-                    <span className="h-px flex-1 bg-[#6B4E2E]/40" />
-                    <span className="size-1 rotate-45 border border-[#6B4E2E]/50" />
-                    <span className="h-px flex-1 bg-[#6B4E2E]/40" />
-                  </div>
-                  <div className="border-l border-[#6B4E2E]/55 pl-4">
-                    <p className="text-[13px] leading-7 text-[#3B2817]">
-                      <span className="font-semibold text-[#5A3E1E]">
-                        Translation:
-                      </span>{" "}
-                      {shloka.translation}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <OlaichuvadiShloka
+                heading={content.shlokaHeading ?? "॥ संस्कृत श्लोकः ॥"}
+                sanskrit={shloka.sanskrit}
+                transliteration={shloka.transliteration}
+                translation={shloka.translation}
+              />
             </div>
           ))}
         </div>
@@ -2440,14 +2342,10 @@ export default async function BlogArticlePage({
           <h1 className="mt-4 text-[26px] font-bold leading-snug text-[#C8321D] sm:text-[34px] lg:text-[38px]">
             {post.title}
           </h1>
-          <div
-            aria-hidden="true"
+          <LotusDivider
             className="mt-6 flex items-center justify-center gap-3"
-          >
-            <span className="h-px w-12 bg-[#C8321D]/45 sm:w-16" />
-            <span className="size-1.5 rotate-45 border border-[#C8321D]" />
-            <span className="h-px w-12 bg-[#C8321D]/45 sm:w-16" />
-          </div>
+            lineClassName="h-px w-12 bg-[#C8321D]/45 sm:w-16"
+          />
           <p className="mt-5 text-center text-[13px] text-[#8E8682]">
             {post.publishedDate}
           </p>
@@ -2609,6 +2507,730 @@ export default async function BlogArticlePage({
             );
           })}
         </div>
+
+        <section
+          id="nakshatra-phala"
+          aria-labelledby="nakshatra-phala-heading"
+          className="mt-16"
+        >
+          <h2
+            id="nakshatra-phala-heading"
+            className="text-left text-[20px] font-bold leading-snug text-[#2B2724] sm:text-[23px]"
+            style={{ fontFamily: SERIF_FONT }}
+          >
+            The Classical Verses of the Birth Stars (Nakṣatra Phala)
+          </h2>
+          <div
+            aria-hidden="true"
+            className="mt-4 h-px w-full bg-[#D9A94F]/70"
+          />
+          <div
+            className="mt-5 rounded-sm border border-[#E4DFDA] border-l-4 border-l-[#D9A94F] bg-[#FFFDF6] px-5 py-6 sm:px-7 sm:py-7"
+            style={{ fontFamily: SERIF_FONT }}
+          >
+            <div className="space-y-4 text-[14px] leading-7 text-[#4A453F] sm:text-[15px] sm:leading-[1.85]">
+              <p>
+                The classical Sanskrit texts on birth results describe a
+                person’s nature through the nakṣatra in which the Moon stands at
+                the moment of birth. The verses below give that picture for every
+                star: the original Sanskrit in Devanāgarī, the same verse in IAST
+                transliteration, and its meaning in English.
+              </p>
+              <p>
+                There are{" "}
+                <strong className="font-semibold text-[#332E29]">
+                  28 verses
+                </strong>{" "}
+                here,{" "}
+                <strong className="font-semibold text-[#332E29]">not 27</strong>.
+                Alongside the twenty-seven stars of the zodiac, the tradition
+                counts{" "}
+                <strong className="font-semibold text-[#332E29]">Abhijit</strong>,
+                an intercalary 28th star placed between Uttarāṣāḍhā and
+                Śravaṇa. In the 27-star system used to find the birth star,{" "}
+                <strong className="font-semibold text-[#332E29]">Abhijit</strong>{" "}
+                is not counted on its own, so a person whose Moon falls there
+                takes Uttarāṣāḍhā or Śravaṇa as the birth star. Its verse is given
+                here for study.
+              </p>
+              <p>
+                The verse numbers are kept as they stand in the text: 1 to 18,
+                then 44 to 53. To find your own birth star, use our{" "}
+                <Link
+                  href="/tools/nakshatra"
+                  className="text-[#3C6E9F] underline underline-offset-2 transition-colors hover:text-[#2C5480] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D9A94F]"
+                >
+                  Nakṣatra Finder
+                </Link>.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-12 space-y-14">
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">1. Aśvinī (अश्विनी)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "सदैव सेवाभ्युदितो विनीतः सत्याऽन्वितः प्राप्तसमस्तसम्पत् ।",
+                  "योषाविभूषात्मजभूरितोषः स्यादश्विनो जन्मनि मानवस्य ॥१॥",
+                ]}
+                transliteration={[
+                  "sadaiva sevābhyudito vinītaḥ satyānvitaḥ prāptasamastasampat |",
+                  "yoṣāvibhūṣātmajabhūritoṣaḥ syād aśvino janmani mānavasya ||1||",
+                ]}
+                translation="Ever uplifted by service, humble, truthful, having gained every fortune; delighting richly in wife, ornaments, and children."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">2. Bharaṇī (भरणी)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "सदापकीर्तिर्हि महापवादैर्नाना विनोदेषु विनीतकालः ।",
+                  "जलातिभीरुः खलश्च प्राणी प्रणीतो भरणीभजातः ॥२॥",
+                ]}
+                transliteration={[
+                  "sadāpakīrtirhi mahāpavādairnānā vinodaiśca vinītakālaḥ |",
+                  "jalātibhīruścapalaḥ khalaśca prāṇī praṇīto bharaṇībhajātaḥ ||2||",
+                ]}
+                translation="Ever ill-famed through great scandal, passing his time in diversions; intensely afraid of water, fickle, and wicked."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">3. Kṛttikā (कृत्तिका)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "क्षुधाधिकः सत्यधनैर्विहीनो वृथातनोत्पन्नमतिः कृतघ्नः ।",
+                  "कठोरवाग् गर्हितकर्मकृत् स्याच्चेकृत्तिका जन्मनि यस्य जन्तोः ॥३॥",
+                ]}
+                transliteration={[
+                  "kṣudhādhikaḥ satyadhanairvihīno vṛthātanotpannamatiḥ kṛtaghnaḥ |",
+                  "kaṭhoravāg garhitakarmakṛt syāc cekṛttikā janmani yasya jantoḥ ||3||",
+                ]}
+                translation="Excessively hungry, devoid of true wealth, his mind given to aimless wandering, ungrateful, harsh of speech, and given to blameworthy deeds."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">4. Rohiṇī (रोहिणी)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "धर्मकर्मकुशलः कृषिवलश्चारुशीलविलासकलवरः ।",
+                  "वाग्विलासकलिताखिलाशयो रोहिणी भवति यस्य जन्मभम् ॥४॥",
+                ]}
+                transliteration={[
+                  "dharmakarmakuśalaḥ kṛṣivalāścāruśīlavilasatkalevaraḥ |",
+                  "vāgvilāsakalitākhilāśayo rohiṇī bhavati yasya janmabham ||4||",
+                ]}
+                translation="Skilled in works of dharma, a cultivator of graceful disposition and charming form, who reveals his every intent through the charm of his speech."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">5. Mṛgaśīrṣā (मृगशीर्षा)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "शरासनाभ्यासरतो विनीतः सदानुरक्तो गुणिनां गणेषु ।",
+                  "भोक्ता नृपस्नेहभरेण पूर्णः सन्मार्गवृत्तो मृगजातजन्मा ॥५॥",
+                ]}
+                transliteration={[
+                  "śarāsanābhyāsarato vinītaḥ sadānurakto guṇināṃ gaṇeṣu |",
+                  "bhoktā nṛpasnehabhareṇa pūrṇaḥ sanmārgavṛtto mṛgajātajanmā ||5||",
+                ]}
+                translation="Devoted to the practice of archery, humble, ever drawn to the company of the virtuous; enjoying royal favor and walking the righteous path."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">6. Ārdrā (आर्द्रा)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "क्षुधाधिकः रूक्षशरीरकान्तिर्बन्धुप्रियः कोपयुतः कृतघ्नः ।",
+                  "प्रसूतिकाले च भवेत्किलार्द्रा दयार्द्रेता न भवेनमनुष्यः ॥६॥",
+                ]}
+                transliteration={[
+                  "kṣudhādhiko rūkṣaśarīrakāntirbandhupriyaḥ kopayutaḥ kṛtaghnaḥ |",
+                  "prasūtikāle ca bhavetkilārdrā dayārdracetā na bhavenmanuṣyaḥ ||6||",
+                ]}
+                translation="Excessively hungry, of harsh bodily lustre, fond of kin yet prone to anger and ingratitude; one born under Ārdrā is not tender-hearted."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">7. Punarvasu (पुनर्वसू)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "प्रभूतमित्रः कृतशास्त्रयत्नः सद्रत्नचामीकरभूषणाढ्यः ।",
+                  "दाता धात्रीवसुभिः समेतः पुनर्वसुर्यस्य भवेत्प्रसूतौ ॥७॥",
+                ]}
+                transliteration={[
+                  "prabhūtamitraḥ kṛtaśāstrayatnaḥ sadratnacāmīkarabhūṣaṇāḍhyaḥ |",
+                  "dātā dhātrīvasubhiḥ sametaḥ punarvasuryasya bhavetprasūtau ||7||",
+                ]}
+                translation="Rich in friends, earnest in the study of scripture, adorned with ornaments of jewels and gold; generous, endowed with land and wealth."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">8. Puṣya (पुष्य)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "प्रसन्नगात्रः पितृमातृभक्तः स्वधर्मसक्तो विनयाभियुक्तः ।",
+                  "भवेन्मनुष्यः खलु पुष्यजन्मा सन्माननानाधनवाहनाढ्यः ॥८॥",
+                ]}
+                transliteration={[
+                  "prasannagātraḥ pitṛmātṛbhaktaḥ svadharmāsakto vinayābhiyuktaḥ |",
+                  "bhavenmanuṣyaḥ khalu puṣyajanmā sanmānanānādhanavāhanāḍhyaḥ ||8||",
+                ]}
+                translation="Of pleasing form, devoted to father and mother, steadfast in his own dharma and endowed with humility; honoured by the virtuous and rich in wealth and conveyances."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">9. Āśleṣā (आश्लेषा)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "वृथाटनः स्यादतिदुष्टचेष्टः कष्टप्रदश्चापि वृथा जनानाम् ।",
+                  "सार्पे सदर्थो हि वृथार्पितार्थः कन्दर्पसन्तप्तमना मनुष्यः ॥९॥",
+                ]}
+                transliteration={[
+                  "vṛthātanaḥ syādatiduṣṭaceṣṭaḥ kaṣṭapradāścāpi vṛthā janānām |",
+                  "sārpe sadartho hi vṛthārpitārthaḥ kandarpasantaptamanā manuṣyaḥ ||9||",
+                ]}
+                translation="Given to aimless wandering, of utterly wicked conduct, causing needless distress to others; squandering good wealth and tormented in mind by desire."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">10. Maghā (मघा)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "कठोरचित्तः पितृभक्तियुक्तस्तु तीव्रस्वभावस्तवनघविद्यः ।",
+                  "चेज्जन्मभं यस्य मघानघः सन्मतिः सद्दारातिविघातदक्षः ॥१०॥",
+                ]}
+                transliteration={[
+                  "kathoracittaḥ pitṛbhaktiyuktas tīvrasvabhāvastvanaghavidyaḥ |",
+                  "cejjammabhaṃ yasya maghānaghaḥ sanmatiḥ saddārātivighātadakṣaḥ ||10||",
+                ]}
+                translation="Hard-willed, devoted to his father, of intense nature and pure learning; if the birth-star is Maghā — sinless, right-minded, ever skilled at repelling enemies."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">
+                  11. Pūrva Phalgunī (पूर्वाफाल्गुनी)
+                </span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "शूरस्त्यागी साहसी भूरिभर्ता कामातुरोऽपि स्याच्छिरालोऽतिदक्षः ।",
+                  "धूर्तः क्रूरोऽत्यन्तसञ्जातगर्वः पूर्वफल्गुन्यस्ति चेज्जन्मकाले ॥११॥",
+                ]}
+                transliteration={[
+                  "śūrastyāgī sāhasī bhūribhartā kāmāturo'pi syācchirālo'tidakṣaḥ |",
+                  "dhūrtaḥ krūro'tyantasañjātagarvaḥ pūrvaphalgunyasti cejjanmakāle ||11||",
+                ]}
+                translation="Brave, generous, bold, supporter of many, yet passion-driven, with prominent veins, and exceedingly clever; cunning, cruel, and conspicuously proud."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">
+                  12. Uttara Phalgunī (उत्तराफाल्गुनी)
+                </span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "दाता दयालुः सुतरां सुशीलो विशालकीर्तिर्नृपतेः प्रधानः ।",
+                  "धीरो नरोऽत्यन्तमुदार नरः स्याच्चेदुत्तराफाल्गुनिका प्रसूतौ ॥१२॥",
+                ]}
+                transliteration={[
+                  "dātā dayāluḥ sutarāṃ suśīlo viśālakīrtir nṛpateḥ pradhānaḥ |",
+                  "dhīro naro'tyantamudāra naraḥ syācceduttarāphalgunikā prasūtau ||12||",
+                ]}
+                translation="Generous, compassionate, exceedingly good-natured, of wide renown and foremost among royal counselors; steady and exceedingly gentle."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">13. Hasta (हस्त)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "दाता मनस्वी सुतरां यशस्वी भूदेवदेवार्चनकृत्प्रयत्नः ।",
+                  "प्रसूतिकाले यदि यस्य हस्तो हस्तोद्गता तस्य समस्तसम्पत् ॥१३॥",
+                ]}
+                transliteration={[
+                  "dātā manasvī sutarāṃ yaśasvī bhūdevadevārcanakṛtprayatnaḥ |",
+                  "prasūtikāle yadi yasya hasto hastodgatā tasya samastasampat ||13||",
+                ]}
+                translation="Generous, high-minded, exceedingly renowned, earnest in the worship of brahmins and gods; if his birth falls under Hasta, every fortune comes into his hand."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">14. Citrā (चित्रा)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "प्रतापसन्तापितशत्रुपक्षो नयेतिदक्षश्च विचित्रवासाः ।",
+                  "प्रसूतिकाले यदि यस्य चित्रा बुद्धिर्विचित्रा खलु तस्य शास्त्रे ॥१४॥",
+                ]}
+                transliteration={[
+                  "pratāpasantāpitāśatrupakṣo nayetidakṣaśca vicitravāsāḥ |",
+                  "prasūtikāle yadi yasya citrā buddhirvicitrā khalu tasya śāstre ||14||",
+                ]}
+                translation="One whose foes are scorched by his valour, skilled in statecraft, wearing colorful garments; his intellect in the scriptures is remarkably multifaceted."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">15. Svātī (स्वाती)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "कन्दर्परूपः प्रभयासमेतः कान्तापरप्रीतिरतिप्रसन्नः ।",
+                  "स्वाती प्रसूतौ मनुजस्य यस्य महीपतिप्राप्तविभूतियुक्तः ॥१५॥",
+                ]}
+                transliteration={[
+                  "kandarparūpaḥ prabhayāsametaḥ kāntāparaprītiratiprasannaḥ |",
+                  "svātī prasūtau manujasya yasya mahīpatiprāptavibhūtiyuktaḥ ||15||",
+                ]}
+                translation="Handsome as the god of love, endowed with radiance, dear to women, and ever cheerful; one born under Svātī gains wealth and honor from rulers."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">16. Viśākhā (विशाखा)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "सदानुरक्तोऽग्निसुरक्रियायां धातुक्रियायामपि चोग्रसौम्यः ।",
+                  "यस्य प्रसूतौ च भवेद्विशाखा सखा न कस्यापि भवेन्मनुष्यः ॥१६॥",
+                ]}
+                transliteration={[
+                  "sadānurakto'gnisurakriyāyāṃ dhātukriyāyāmapi cograsaumyaḥ |",
+                  "yasya prasūtau ca bhavedviśākhā sakhā na kasyāpi bhavenmanuṣyaḥ ||16||",
+                ]}
+                translation="Ever devoted to the rites of fire and of the gods, and to metallurgy, by turns fierce and gentle; one born under Viśākhā becomes a true friend to no one."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">17. Anurādhā (अनुराधा)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "सत्कान्तिकीर्तिश्च सदोत्सवः स्याज्जेता रिपूणां च कलाप्रवीणः ।",
+                  "स्यात्सम्भवे यस्य किलानुराधा सम्पद्विशाला विविधा च तस्य ॥१७॥",
+                ]}
+                transliteration={[
+                  "satkāntikīrtiśca sadotsavaḥ syājj etā ripūṇāṃ ca kalāpraviṇaḥ |",
+                  "syātsambhave yasya kilānurādhā sampadviśālā vividhā ca tasya ||17||",
+                ]}
+                translation="Of fine lustre and renown, ever festive, a conqueror of foes, and skilled in the fine arts; one born under Anurādhā attains vast and varied prosperity."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">18. Jyeṣṭhā (ज्येष्ठा)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "सत्कीर्तिकान्तिर्विश्रुतासमेतो वित्तान्वितोऽत्यन्तलसत्प्रतापः ।",
+                  "श्रेष्ठः प्रतिष्ठो वदतां वरिष्ठो ज्येष्ठोद्भवः स्यात्पुरुषो विशेषात् ॥१८॥",
+                ]}
+                transliteration={[
+                  "satkīrtikāntirviśrutāsameto vittānvito'tyantalasatpratāpaḥ |",
+                  "śreṣṭhaḥ pratiṣṭho vadatāṃ variṣṭho jyeṣṭhodbhavaḥ syātpuruṣo viśeṣāt ||18||",
+                ]}
+                translation="Of fine renown and lustre, widely famed, wealthy, and brilliantly powerful; foremost, established, and chief among eloquent speakers."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">19. Mūla (मूल)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "सुखेन युक्तो धनवाहनाढ्यो हिंस्रो बलाढ्यः स्थिरकर्मकर्ता ।",
+                  "प्रतापितारातिजनो मनुष्यो मूले कृती स्याज्जननं प्रपन्नः ॥४४॥",
+                ]}
+                transliteration={[
+                  "sukhena yukto dhanavāhanāḍhyo hiṃsro balāḍhyaḥ sthirakarmakartā |",
+                  "pratāpitārātijano manuṣyo mūle kṛtī syājjananaṃ prapannaḥ ||44||",
+                ]}
+                translation="Blessed with happiness, rich in wealth and conveyances, fierce yet powerful, steady in undertakings; scorching foes, accomplished, and wise."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">
+                  20. Pūrva Āṣāḍhā (पूर्वाषाढा)
+                </span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "भूयो भूयस्तोयपानानुरक्तो भोक्ता चञ्चद्वाग्विलासः सुशीलः ।",
+                  "नूनं संपज्जायते तस्य गाढा पूर्वाषाढा जन्मभं यस्य पुंसः ॥४५॥",
+                ]}
+                transliteration={[
+                  "bhūyo bhūyastoyapānānurakto bhoktā cañcadvāgvilāsaḥ suśīlaḥ |",
+                  "nūnaṃ sampajjāyate tasya gāḍhā pūrvāṣāḍhā janmabhaṃ yasya puṃsaḥ ||45||",
+                ]}
+                translation="Eager to drink water again and again, fond of enjoyment, lively in speech, and of good disposition; for one whose birth-star is Pūrva Āṣāḍhā, deep prosperity surely follows."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">
+                  21. Uttara Āṣāḍhā (उत्तराषाढा)
+                </span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "दाता दयावान् विजयी विनीतः सत्कर्मकर्ता विभूतासमेतः ।",
+                  "कान्तासुतावाप्तसुखो नितान्तं वैभवे सुवेषः पुरुषोऽभिमानी ॥४६॥",
+                ]}
+                transliteration={[
+                  "dātā dayāvān vijayī vinītaḥ satkarmakartā vibhūtāsametaḥ |",
+                  "kāntāsutāvāptasukho nitāntaṃ vaiśve suveṣaḥ puruṣo'bhimānī ||46||",
+                ]}
+                translation="Generous, compassionate, victorious, humble, a doer of righteous deeds, and endowed with prosperity; finding deep happiness through wife and son, well-attired, and self-respecting."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">
+                  22. Abhijit (अभिजित् – Extra 28th Intercalary Star)
+                </span>
+              </h3>
+              <p className={NAKSHATRA_SUBHEADING_CLASS}>
+                The intercalary 28th star, between Uttarāṣāḍhā and Śravaṇa.
+              </p>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "अतिसुललितकान्तिं सङ्गतः सज्जनानां ननु भवति विनीतश्चारुकीर्तिः सुरूपः ।",
+                  "द्विजवरसुरभक्तिव्यक्तवाङ्मानोऽस्यादभिजिति यदि सुतिर्भूपतिः स स्ववंशे ॥४७॥",
+                ]}
+                transliteration={[
+                  "atisulalitakāntiṃ saṅgataḥ sajjanānāṃ nanu bhavati vinītaścārukīrtiḥ surūpaḥ |",
+                  "dvijavarasurabhaktivyaktavāgmānavo'syādabhijiti yadi sutirbhūpatiḥ sa svavaṃśe ||47||",
+                ]}
+                translation="Of exceedingly graceful beauty, dear to the virtuous, humble, of fine renown, and handsome; devoted to spiritual teachers and gods, clear-spoken — he becomes foremost in his lineage."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">23. Śravaṇa (श्रवण)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "शास्त्रानुरक्तो बहुपुत्रमित्रः सत्पात्रभक्तिर्विजितारिपक्षः ।",
+                  "प्राज्ञः पुराणश्रवणप्रवीणश्चेज्जन्मकाले श्रवणा हि यस्य ॥४८॥",
+                ]}
+                transliteration={[
+                  "śāstrānurakto bahuputramitraḥ satpātrabhaktirvijitāripakṣaḥ |",
+                  "prājñaḥ purāṇaśravaṇapravīṇaścejjanmakāle śravaṇā hi yasya ||48||",
+                ]}
+                translation="Devoted to scripture, blessed with many children and friends, reverent to the worthy, and victorious over enemies; wise and adept in listening to the sacred Purāṇas."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">24. Dhaniṣṭhā (धनिष्ठा)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "आचारदातादरचारुशीलो धनाधिशाली बलवान् कृपालुः ।",
+                  "यस्य प्रसूतौ च भवेद्धनिष्ठा महाप्रतिष्ठासहितो नरः स्यात् ॥४९॥",
+                ]}
+                transliteration={[
+                  "ācāradātādaracāruśīlo dhanadhīśālī balavān kṛpāluḥ |",
+                  "yasya prasūtau ca bhaveddhaniṣṭhā mahāpratiṣṭhāsahito naraḥ syāt ||49||",
+                ]}
+                translation="Of virtuous conduct, gracious and worthy of respect, exceedingly wealthy, strong, and compassionate; one whose birth is in Dhaniṣṭhā attains great public standing."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">
+                  25. Śatabhiṣā (शतभिषज्)
+                </span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "शीतभीरुरतिसाहसी सदा निष्ठुरो हि चतुरो नरो भवेत् ।",
+                  "वैरिणामतिशयेन दारुणो वारुणोडुनि च यस्य संभवः ॥५०॥",
+                ]}
+                transliteration={[
+                  "śītabhīruratisāhasī sadā niṣṭhuro hi caturo naro bhavet |",
+                  "vairiṇāmatiśayena dāruṇo vāruṇoḍuni ca yasya sambhavaḥ ||50||",
+                ]}
+                translation="Fearful of cold, exceedingly bold, ever severe, and clever; one whose birth-star is Śatabhiṣā is formidable to his adversaries."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">
+                  26. Pūrva Bhādrapadā (पूर्वभाद्रपदा)
+                </span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "जितेन्द्रियः सर्वकलासु दक्षो जितारिपक्षः खलु यस्य नित्यम् ।",
+                  "भवेन्मनीषा सुतरामपूर्वा पूर्वादिका भाद्रपदा प्रसूतौ ॥५१॥",
+                ]}
+                transliteration={[
+                  "jitendriyaḥ sarvakalāsu dakṣo jitāripakṣaḥ khalu yasya nityam |",
+                  "bhavenmanīṣā sutarāmapūrvā pūrvādikā bhādrapadā prasūtau ||51||",
+                ]}
+                translation="Master of his senses, skilled in all the arts, one who ever conquers his foes; endowed with truly extraordinary and peerless intellect."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">
+                  27. Uttarā Bhādrapadā (उत्तरभाद्रपदा)
+                </span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "कुलस्य मध्येऽधिकभूषणं च नात्युच्चदेहः शुभकर्मकर्ता ।",
+                  "यस्योत्तराभाद्रपदा च जन्म्यां धन्यो भवेन्मानधनो वदान्यः ॥५२॥",
+                ]}
+                transliteration={[
+                  "kulasya madhye'dhikabhūṣaṇaṃ ca nātyuccadehaḥ śubhakarmakartā |",
+                  "yasyottarābhādrapadā ca janmyāṃ dhanyo bhavenmānadhano vadānyaḥ ||52||",
+                ]}
+                translation="A crowning jewel to his lineage, of moderate stature, and a doer of auspicious deeds; blessed, proud of his honor, wealthy, and magnanimous."
+                translationLabel="Meaning:"
+              />
+            </section>
+
+            <section className="space-y-5">
+              <h3 className={NAKSHATRA_HEADING_CLASS}>
+                <span className="normal-case">28. Revatī (रेवती)</span>
+              </h3>
+              <div
+                aria-hidden="true"
+                className="h-px w-full bg-[#D9A94F]/60"
+              />
+              <OlaichuvadiShloka
+                heading="॥ संस्कृत श्लोकः ॥"
+                sanskrit={[
+                  "चारुशीलविभवो जितेन्द्रियः सद्गुणानुभवनेकमानसः ।",
+                  "मानवो ननु भवेन्महामती रेवती भवति यस्य जन्मभम् ॥५३॥",
+                ]}
+                transliteration={[
+                  "cāruśīlavibhavo jitendriyaḥ sadguṇānubhavānekamānasaḥ |",
+                  "mānavaḥ nanu bhavenmahāmatī revatī bhavati yasya janmabham ||53||",
+                ]}
+                translation="Of gracious disposition and sovereign prosperity, self-controlled, his mind fixed purely on the experience of virtue; a person of towering intellect."
+                translationLabel="Meaning:"
+              />
+            </section>
+          </div>
+        </section>
 
         <div className="mt-14">
           <Link

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LotusDivider } from "@/shared/components/lotus-divider";
 import { DoshaForm } from "@/features/birth-chart/components/dosha-form";
 
 const SERIF_FONT = "Georgia, 'Times New Roman', serif";
@@ -17,14 +18,7 @@ export default function DoshaPage() {
           Doṣa Analysis
         </h1>
 
-        <div
-          aria-hidden="true"
-          className="mx-auto mt-5 flex items-center justify-center gap-3"
-        >
-          <span className="h-px w-12 bg-[#C8321D]" />
-          <span className="size-1.5 rotate-45 bg-[#C8321D]" />
-          <span className="h-px w-12 bg-[#C8321D]" />
-        </div>
+        <LotusDivider />
 
         <DoshaForm />
       </div>

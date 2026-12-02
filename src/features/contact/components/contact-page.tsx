@@ -1,3 +1,4 @@
+import { LotusDivider } from "@/shared/components/lotus-divider";
 import { CONSULTATION_URL } from "@/features/contact/contact-constants";
 import {
   LEGAL_CONTACT_EMAIL,
@@ -33,14 +34,10 @@ export function ContactPage() {
         >
           Contact Us
         </h1>
-        <div
-          aria-hidden="true"
+        <LotusDivider
           className="mx-auto mt-5 flex items-center justify-center gap-3"
-        >
-          <span className="h-px w-14 bg-[#C8321D]/45 sm:w-16" />
-          <span className="size-1.5 rotate-45 border border-[#C8321D]" />
-          <span className="h-px w-14 bg-[#C8321D]/45 sm:w-16" />
-        </div>
+          lineClassName="h-px w-14 bg-[#C8321D]/45 sm:w-16"
+        />
       </header>
 
       <div

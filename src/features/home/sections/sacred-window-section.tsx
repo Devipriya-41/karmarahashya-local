@@ -22,8 +22,15 @@ import {
   type DaylightSavingMode,
   type SelectedPlace,
 } from "@/features/gocara/lib/guru-peyarchi-location";
+import { LotusIcon } from "@/shared/components/lotus-divider";
 
 const SERIF_FONT = "Georgia, 'Times New Roman', serif";
+
+// Luminous Jyotisha wash: saturated golden yellow with a soft saffron halo and no dark corners.
+const JYOTISHA_BACKGROUND_IMAGE = [
+  "radial-gradient(ellipse 52% 70% at 50% 42%, rgba(255,233,120,0.55) 0%, rgba(255,233,120,0) 70%)",
+  "radial-gradient(ellipse 82% 110% at 50% 46%, #FFD83D 0%, #FFD83D 26%, #FFC62B 58%, #FFB51B 82%, #FFB51B 100%)",
+].join(", ");
 
 const DEFAULT_PLACE: SelectedPlace = (() => {
   const country = LOCATIONS[0]?.name ?? "";
@@ -119,25 +126,20 @@ const TIME_ROWS: { label: string; value: string; tone: TimeTone }[] = [
 ];
 
 const labelToneClass = (tone: TimeTone) => {
-  if (tone === "auspicious") return "text-[#2F6B4F]";
-  if (tone === "inauspicious") return "text-[#C8321D]";
-  return "text-[#30231E]";
+  if (tone === "auspicious") return "text-[#356B4A]";
+  if (tone === "inauspicious") return "text-[#8B2E1D]";
+  return "text-[#302316]";
 };
 
-function SacredSparkle({ className }: { className?: string }) {
+function SacredLotusCorner({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
+    <span
+      data-sacred-corner
       aria-hidden="true"
+      className={`pointer-events-none absolute -z-10 flex size-3 items-center justify-center opacity-45 sm:size-5 lg:size-[26px] ${className ?? ""}`}
     >
-      <path d="M12 2.5c.45 5.15 2.85 7.55 8 8-5.15.45-7.55 2.85-8 8-.45-5.15-2.85-7.55-8-8 5.15-.45 7.55-2.85 8-8Z" />
-    </svg>
+      <LotusIcon size={24} className="size-full" />
+    </span>
   );
 }
 
@@ -216,208 +218,225 @@ export function SacredWindowSection() {
   return (
     <section
       aria-labelledby="sacred-window-heading"
-      className="mx-auto w-full max-w-[1106px] rounded-xl border border-[#E8A79A] bg-gradient-to-br from-[#F7FBF4] to-[#EAF5E7] p-4 shadow-[0_10px_30px_-18px_rgba(48,35,30,0.35)] sm:p-6"
-      style={{ fontFamily: SERIF_FONT }}
+      className="relative isolate mx-auto w-full max-w-[1106px] overflow-hidden rounded-2xl border border-[#A56B12]/50 p-5 shadow-[0_12px_30px_-24px_rgba(217,107,11,0.45)] sm:p-7 lg:p-8"
+      style={{
+        fontFamily: SERIF_FONT,
+        backgroundColor: "#FFD83D",
+        backgroundImage: JYOTISHA_BACKGROUND_IMAGE,
+      }}
     >
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="flex items-center gap-2 text-[#C8321D]">
-          <SacredSparkle className="size-4 shrink-0" />
-          <h2
-            id="sacred-window-heading"
-            className="text-base font-bold uppercase tracking-[0.08em] sm:text-lg"
-          >
-            TODAY&apos;S SACRED WINDOW
-          </h2>
-        </div>
-        <p className="text-sm text-[#30231E]">{PANCHANGA_DATE_LABEL}</p>
+      <SacredLotusCorner className="left-[9px] top-[9px] rotate-[135deg] sm:left-2.5 sm:top-2.5 lg:left-3 lg:top-3" />
+      <SacredLotusCorner className="right-[9px] top-[9px] rotate-[225deg] sm:right-2.5 sm:top-2.5 lg:right-3 lg:top-3" />
+      <SacredLotusCorner className="bottom-[9px] right-[9px] -rotate-45 sm:bottom-2.5 sm:right-2.5 lg:bottom-3 lg:right-3" />
+      <SacredLotusCorner className="bottom-[9px] left-[9px] rotate-45 sm:bottom-2.5 sm:left-2.5 lg:bottom-3 lg:left-3" />
+
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+        <h2
+          id="sacred-window-heading"
+          className="text-base font-bold uppercase tracking-[0.09em] text-[#7A2418] sm:text-lg"
+        >
+          TODAY&apos;S SACRED WINDOW
+        </h2>
+        <p className="text-sm text-[#302316] sm:text-right">{PANCHANGA_DATE_LABEL}</p>
       </div>
 
-      <div className="mt-3 flex flex-col gap-3 border-b border-[#E8A79A]/70 pb-3 text-sm lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-2">
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[#30231E]">
-          <MapPin
-            className="mr-0.5 size-4 shrink-0 text-[#C8321D]"
-            aria-hidden="true"
-          />
-          <span>
-            {place.city}, {place.country}
-          </span>
-          <span aria-hidden="true" className="text-[#A8968A]">
-            ·
-          </span>
-          <span className="text-[#6B5A4E]">{timeZone}</span>
-          {utcOffsetLabel ? (
-            <>
-              <span aria-hidden="true" className="text-[#A8968A]">
-                ·
-              </span>
-              <span className="text-[#6B5A4E]">{utcOffsetLabel}</span>
-            </>
-          ) : null}
-        </div>
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-[#8A4A08]/35 pb-5 text-sm lg:gap-x-8">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-2 md:flex-nowrap">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[#302316] md:flex-nowrap md:whitespace-nowrap">
+            <MapPin
+              className="mr-0.5 size-4 shrink-0 text-[#8B2E1D]"
+              aria-hidden="true"
+            />
+            <span>
+              {place.city}, {place.country}
+            </span>
+            <span aria-hidden="true" className="text-[#8A4A08]">
+              ·
+            </span>
+            <span className="text-[#302316]">{timeZone}</span>
+            {utcOffsetLabel ? (
+              <>
+                <span aria-hidden="true" className="text-[#8A4A08]">
+                  ·
+                </span>
+                <span className="text-[#302316]">{utcOffsetLabel}</span>
+              </>
+            ) : null}
+          </div>
 
-        <div ref={locationEditorRef} className="relative self-start lg:self-auto">
-          <button
-            type="button"
-            aria-expanded={locationEditorOpen}
-            aria-controls="sacred-window-place-editor"
-            onClick={() => setLocationEditorOpen((open) => !open)}
-            className="self-start rounded-sm border border-[#C8321D]/50 px-3 py-1 text-[13px] font-semibold text-[#C8321D] transition-colors hover:bg-[#C8321D]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8321D] lg:self-auto"
-          >
-            Change location
-          </button>
-
-          {locationEditorOpen ? (
-            <div
-              id="sacred-window-place-editor"
-              role="dialog"
-              aria-label="Choose location"
-              className="absolute left-0 top-full z-30 mt-2 w-[290px] max-w-[calc(100vw-40px)] rounded-[5px] border border-[#E2DED9] bg-white p-3 shadow-[0_18px_40px_-22px_rgba(48,35,30,0.45)]"
+          <div ref={locationEditorRef} className="relative shrink-0">
+            <button
+              type="button"
+              aria-expanded={locationEditorOpen}
+              aria-controls="sacred-window-place-editor"
+              onClick={() => setLocationEditorOpen((open) => !open)}
+              className="rounded-sm border border-[#7A2418]/50 px-3 py-1 text-[13px] font-semibold text-[#7A2418] transition-colors hover:bg-[#7A2418]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7A2418]"
             >
-              <label
-                htmlFor="sacred-window-place-country"
-                className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6B5A4E]"
-              >
-                Country
-              </label>
-              <select
-                id="sacred-window-place-country"
-                value={place.country}
-                onChange={(event) => handleCountryChange(event.target.value)}
-                className="mt-1 h-9 w-full rounded-[4px] border border-[#D8D4D3] bg-white px-2 text-[13px] text-[#30231E] outline-none focus-visible:border-[#C8321D]"
-              >
-                {LOCATIONS.map((country) => (
-                  <option key={country.name} value={country.name}>
-                    {country.name}
-                  </option>
-                ))}
-              </select>
-
-              <label
-                htmlFor="sacred-window-place-state"
-                className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6B5A4E]"
-              >
-                State
-              </label>
-              <select
-                id="sacred-window-place-state"
-                value={place.state}
-                onChange={(event) => handleStateChange(event.target.value)}
-                className="mt-1 h-9 w-full rounded-[4px] border border-[#D8D4D3] bg-white px-2 text-[13px] text-[#30231E] outline-none focus-visible:border-[#C8321D]"
-              >
-                {states.map((state) => (
-                  <option key={state.name} value={state.name}>
-                    {state.name}
-                  </option>
-                ))}
-              </select>
-
-              <label
-                htmlFor="sacred-window-place-city"
-                className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6B5A4E]"
-              >
-                City
-              </label>
-              <select
-                id="sacred-window-place-city"
-                value={place.city}
-                onChange={(event) =>
-                  setPlace((current) => ({
-                    ...current,
-                    city: event.target.value,
-                  }))
-                }
-                className="mt-1 h-9 w-full rounded-[4px] border border-[#D8D4D3] bg-white px-2 text-[13px] text-[#30231E] outline-none focus-visible:border-[#C8321D]"
-              >
-                {cities.map((city) => (
-                  <option key={city} value={city}>
-                    {city}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                type="button"
-                onClick={() => setLocationEditorOpen(false)}
-                className="mt-3 w-full rounded-[4px] bg-[#C8321D] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#A82614]"
-              >
-                Apply
+                Change location
               </button>
-            </div>
-          ) : null}
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
-          <label htmlFor="daylight-saving" className="text-sm text-[#30231E]">
-            Daylight saving:
-          </label>
-          <SelectPrimitive.Root
-            items={DAYLIGHT_SAVING_OPTIONS}
-            value={daylightMode}
-            onValueChange={(value) =>
-              setDaylightMode((value as DaylightSavingMode) ?? "auto")
-            }
-          >
-            <SelectPrimitive.Trigger
-              id="daylight-saving"
-              aria-label="Daylight saving"
-              className="flex h-9 w-[270px] max-w-full items-center justify-between gap-2 rounded-[4px] border border-[#C8321D]/70 bg-white px-3 py-1.5 text-sm text-[#30231E] outline-none transition-colors hover:border-[#C8321D] focus-visible:border-[#C8321D] focus-visible:ring-2 focus-visible:ring-[#C8321D]/25"
-              style={{ fontFamily: SERIF_FONT, colorScheme: "light" }}
-            >
-              <SelectPrimitive.Value />
-              <SelectPrimitive.Icon>
-                <ChevronDown
-                  className="size-4 shrink-0 text-[#C8321D]"
-                  aria-hidden="true"
-                />
-              </SelectPrimitive.Icon>
-            </SelectPrimitive.Trigger>
-            <SelectPrimitive.Portal>
-              <SelectPrimitive.Positioner sideOffset={6} className="z-50">
-                <SelectPrimitive.Popup
-                  className="w-[var(--anchor-width)] min-w-[270px] rounded-[4px] border border-[#E2DED9] bg-white p-1 shadow-[0_18px_40px_-22px_rgba(48,35,30,0.45)]"
-                  style={{ fontFamily: SERIF_FONT, colorScheme: "light" }}
+              {locationEditorOpen ? (
+                <div
+                  id="sacred-window-place-editor"
+                  role="dialog"
+                  aria-label="Choose location"
+                  className="absolute left-0 top-full z-30 mt-2 w-[290px] max-w-[calc(100vw-40px)] rounded-[5px] border border-[#8A4A08]/55 bg-[#FFE94A] p-3 shadow-[0_18px_40px_-22px_rgba(48,35,30,0.45)]"
                 >
-                  <SelectPrimitive.List>
-                    {DAYLIGHT_SAVING_OPTIONS.map((option) => {
-                      const isSelected = option.value === daylightMode;
-                      return (
-                        <SelectPrimitive.Item
-                          key={option.value}
-                          value={option.value}
-                          className={`flex cursor-default items-center rounded-[3px] px-3 py-2 text-sm outline-none select-none ${
-                            isSelected
-                              ? "bg-[#2563EB] text-white"
-                              : "text-[#30231E] data-[highlighted]:bg-[#F7E9E4] data-[highlighted]:text-[#C8321D]"
-                          }`}
-                        >
-                          <SelectPrimitive.ItemText>
-                            {option.label}
-                          </SelectPrimitive.ItemText>
-                        </SelectPrimitive.Item>
-                      );
-                    })}
-                  </SelectPrimitive.List>
-                </SelectPrimitive.Popup>
-              </SelectPrimitive.Positioner>
-            </SelectPrimitive.Portal>
-          </SelectPrimitive.Root>
-          <p className="text-xs text-[#6B5A4E]">{daylightExplanation}</p>
+                  <label
+                    htmlFor="sacred-window-place-country"
+                    className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#302316]"
+                  >
+                    Country
+                  </label>
+                  <select
+                    id="sacred-window-place-country"
+                    value={place.country}
+                    onChange={(event) => handleCountryChange(event.target.value)}
+                    className="mt-1 h-9 w-full rounded-[4px] border border-[#8A4A08]/55 bg-[#FFE94A] px-2 text-[13px] text-[#302316] outline-none focus-visible:border-[#7A2418]"
+                  >
+                    {LOCATIONS.map((country) => (
+                      <option key={country.name} value={country.name}>
+                        {country.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <label
+                    htmlFor="sacred-window-place-state"
+                    className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#302316]"
+                  >
+                    State
+                  </label>
+                  <select
+                    id="sacred-window-place-state"
+                    value={place.state}
+                    onChange={(event) => handleStateChange(event.target.value)}
+                    className="mt-1 h-9 w-full rounded-[4px] border border-[#8A4A08]/55 bg-[#FFE94A] px-2 text-[13px] text-[#302316] outline-none focus-visible:border-[#7A2418]"
+                  >
+                    {states.map((state) => (
+                      <option key={state.name} value={state.name}>
+                        {state.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <label
+                    htmlFor="sacred-window-place-city"
+                    className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#302316]"
+                  >
+                    City
+                  </label>
+                  <select
+                    id="sacred-window-place-city"
+                    value={place.city}
+                    onChange={(event) =>
+                      setPlace((current) => ({
+                        ...current,
+                        city: event.target.value,
+                      }))
+                    }
+                    className="mt-1 h-9 w-full rounded-[4px] border border-[#8A4A08]/55 bg-[#FFE94A] px-2 text-[13px] text-[#302316] outline-none focus-visible:border-[#7A2418]"
+                  >
+                    {cities.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => setLocationEditorOpen(false)}
+                    className="mt-3 w-full rounded-[4px] bg-[#7A2418] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-[#5F1B10]"
+                  >
+                    Apply
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+        <div className="flex mr-47 mt-6 min-w-0 flex-col gap-1.5 sm:ml-auto sm:items-end">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+            <label
+              htmlFor="daylight-saving"
+              className="shrink-0 text-sm text-[#302316]"
+            >
+              Daylight saving:
+            </label>
+            <SelectPrimitive.Root
+              items={DAYLIGHT_SAVING_OPTIONS}
+              value={daylightMode}
+              onValueChange={(value) =>
+                setDaylightMode((value as DaylightSavingMode) ?? "auto")
+              }
+            >
+              <SelectPrimitive.Trigger
+                id="daylight-saving"
+                aria-label="Daylight saving"
+                className="flex h-9 w-full max-w-full items-center justify-between gap-2 rounded-[4px] border border-[#7A2418]/55 bg-[#FFE94A] px-3 py-1.5 text-sm text-[#302316] outline-none transition-colors hover:border-[#7A2418] focus-visible:border-[#7A2418] focus-visible:ring-2 focus-visible:ring-[#7A2418]/20 sm:w-[270px]"
+                style={{ fontFamily: SERIF_FONT, colorScheme: "light" }}
+              >
+                <SelectPrimitive.Value />
+                <SelectPrimitive.Icon>
+                  <ChevronDown
+                    className="size-4 shrink-0 text-[#7A2418]"
+                    aria-hidden="true"
+                  />
+                </SelectPrimitive.Icon>
+              </SelectPrimitive.Trigger>
+              <SelectPrimitive.Portal>
+                <SelectPrimitive.Positioner sideOffset={6} className="z-50">
+                  <SelectPrimitive.Popup
+                    className="w-[var(--anchor-width)] min-w-0 rounded-[4px] border border-[#8A4A08]/55 bg-[#FFE94A] p-1 shadow-[0_18px_40px_-22px_rgba(48,35,30,0.45)] sm:min-w-[270px]"
+                    style={{ fontFamily: SERIF_FONT, colorScheme: "light" }}
+                  >
+                    <SelectPrimitive.List>
+                      {DAYLIGHT_SAVING_OPTIONS.map((option) => {
+                        const isSelected = option.value === daylightMode;
+                        return (
+                          <SelectPrimitive.Item
+                            key={option.value}
+                            value={option.value}
+                            className={`flex cursor-default items-center rounded-[3px] px-3 py-2 text-sm outline-none select-none ${
+                              isSelected
+                                ? "bg-[#7A2418] text-white"
+                                : "text-[#302316] data-[highlighted]:bg-[#FFD83D] data-[highlighted]:text-[#7A2418]"
+                            }`}
+                          >
+                            <SelectPrimitive.ItemText>
+                              {option.label}
+                            </SelectPrimitive.ItemText>
+                          </SelectPrimitive.Item>
+                        );
+                      })}
+                    </SelectPrimitive.List>
+                  </SelectPrimitive.Popup>
+                </SelectPrimitive.Positioner>
+              </SelectPrimitive.Portal>
+            </SelectPrimitive.Root>
+          </div>
+          <p className="w-full text-right text-xs leading-5 text-[#302316] sm:max-w-[270px]">
+            {daylightExplanation}
+          </p>
         </div>
       </div>
 
-      <div className="mt-4 grid gap-6 md:grid-cols-2 md:gap-10 lg:gap-14">
+      <div className="mt-6 grid gap-7 md:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] md:gap-x-7 lg:gap-x-10">
         <div>
-          <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.12em] text-[#8A3A2A]">
+          <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[#8B2E1D] sm:text-sm">
             PAÑCĀṄGA
           </h3>
           <dl>
             {PANCHANGA_ROWS.map((row) => (
               <div
                 key={row.label}
-                className="grid grid-cols-[64px_1fr] items-baseline gap-x-3 py-1.5 sm:grid-cols-[84px_1fr]"
+                className="grid grid-cols-[64px_1fr] items-baseline gap-x-3 py-2 sm:grid-cols-[88px_1fr]"
               >
-                <dt className="text-sm text-[#C8321D]">{row.label}</dt>
-                <dd className="text-sm font-medium leading-5 text-[#30231E]">
+                <dt className="text-[13px] leading-6 text-[#8B2E1D] sm:text-sm">
+                  {row.label}
+                </dt>
+                <dd className="text-[13px] leading-6 text-[#302316] sm:text-sm">
                   {row.value}
                 </dd>
               </div>
@@ -425,20 +444,28 @@ export function SacredWindowSection() {
           </dl>
         </div>
 
-        <div>
-          <h3 className="mb-2 text-sm font-bold uppercase tracking-[0.12em] text-[#8A3A2A]">
+        <div
+          data-sacred-divider
+          aria-hidden="true"
+          className="hidden h-full w-px justify-self-center bg-gradient-to-b from-transparent via-[#8A4A08]/35 to-transparent md:block"
+        />
+
+        <div className="border-t border-[#8A4A08]/30 pt-6 md:border-t-0 md:pt-0">
+          <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[#8B2E1D] sm:text-sm">
             TIMES OF THE DAY
           </h3>
           <dl>
             {TIME_ROWS.map((row) => (
               <div
                 key={row.label}
-                className="flex flex-col gap-0.5 py-1.5 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-4"
+                className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-baseline gap-x-3 py-2 sm:gap-x-4"
               >
-                <dt className={`text-sm leading-5 ${labelToneClass(row.tone)}`}>
+                <dt
+                  className={`min-w-0 text-[13px] leading-6 sm:text-sm ${labelToneClass(row.tone)}`}
+                >
                   {row.label}
                 </dt>
-                <dd className="text-sm font-medium leading-5 text-[#30231E] sm:text-right">
+                <dd className="min-w-0 break-words text-right text-[13px] leading-6 tabular-nums text-[#302316] sm:text-sm">
                   {row.value}
                 </dd>
               </div>
@@ -447,23 +474,40 @@ export function SacredWindowSection() {
         </div>
       </div>
 
-      <div className="mt-4 border-t border-dotted border-[#C8321D]/40 pt-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[#30231E]">
-            <span className="inline-flex items-center gap-1.5">
-              <Sunrise className="size-4 text-[#C8321D]" aria-hidden="true" />
+      <div className="mt-6 border-t border-[#8A4A08]/35 pt-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-6 xl:gap-8">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-[#302316] sm:gap-x-4 sm:text-sm xl:gap-x-5">
+            <span className="inline-flex items-center gap-2 sm:whitespace-nowrap">
+              <Sunrise
+                className="size-4 shrink-0 text-[#8A4A08]"
+                aria-hidden="true"
+              />
               Sunrise 06:10 AM
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Sunset className="size-4 text-[#C8321D]" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className="hidden h-4 w-px bg-[#8A4A08]/30 xl:block"
+            />
+            <span className="inline-flex items-center gap-2 sm:whitespace-nowrap">
+              <Sunset
+                className="size-4 shrink-0 text-[#8A4A08]"
+                aria-hidden="true"
+              />
               Sunset 05:39 PM
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Sun className="size-4 text-[#C8321D]" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className="hidden h-4 w-px bg-[#8A4A08]/30 xl:block"
+            />
+            <span className="inline-flex items-center gap-2 sm:whitespace-nowrap">
+              <Sun
+                className="size-4 shrink-0 text-[#8A4A08]"
+                aria-hidden="true"
+              />
               Next sunrise 06:11 AM, 22 Nov
             </span>
           </div>
-          <p className="text-sm text-[#C8321D]">
+          <p className="text-[13px] text-[#7A2418] sm:text-sm lg:text-right">
             May divine light guide your day · May Kālikā bless you!
           </p>
         </div>
