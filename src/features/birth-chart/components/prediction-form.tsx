@@ -5,8 +5,11 @@ import { BookOpen, ChevronDown } from "lucide-react";
 import { DatePickerField } from "@/features/compatibility/components/date-picker-field";
 import { TimePickerField } from "@/features/compatibility/components/time-picker-field";
 import type { AstrologicalChartData } from "@/lib/astrology/types";
-import type { FullChartRagReport } from "@/lib/rag/full-chart-report";
 import type { VerifiedReference } from "@/lib/rag/chart-prediction";
+import type {
+  FocusedPredictionResponse,
+  FocusedQuestionResult,
+} from "@/lib/rag/query-prediction";
 import { buildD1Occupants, buildD9Occupants } from "../lib/chart-occupants";
 import {
   formatDisplayDate,
@@ -15,9 +18,7 @@ import {
   toNakshatraIast,
   toRasiIast,
 } from "../lib/iast";
-import { RagEvidenceBlock } from "./rag-evidence-block";
 import { VedicChartGrid } from "./vedic-chart-grid";
-import { parseAnswerBlock, VedhaAnswerCard } from "./vedha-answer-card";
 
 const SERIF_FONT = "Georgia, 'Times New Roman', serif";
 
@@ -79,20 +80,12 @@ type FormValues = {
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
 
-interface PredictApiResponse {
+interface FocusedPredictApiResponse {
   success: boolean;
   astrologyData?: AstrologicalChartData;
-  answer1: string;
-  answer2?: string;
+  focused?: FocusedPredictionResponse;
   sources?: VerifiedReference[];
   model?: string;
-  error?: string;
-}
-
-interface FullReportApiResponse {
-  success: boolean;
-  astrologyData: AstrologicalChartData;
-  report: FullChartRagReport;
   error?: string;
 }
 
@@ -146,6 +139,65 @@ function mergeUniqueSources(
   return Array.from(byChunkId.values()).sort((a, b) => b.score - a.score);
 }
 
+function FocusedAnswerBlock({
+  index,
+  result,
+}: {
+  index: 1 | 2;
+  result: FocusedQuestionResult;
+}) {
+  return (
+    <div>
+      <div className="mb-4 flex items-start gap-3">
+        <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#C8321D] text-[11px] font-bold text-white">
+          {index}
+        </span>
+        <div>
+          <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8E8682]">
+            Question {index} · {result.topicTitle}
+          </div>
+          <p className="mt-0.5 text-sm font-medium italic text-[#30231E]">
+            &ldquo;{result.question}&rdquo;
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        {result.sections.map((section, idx) => (
+          <div
+            key={`${index}-${idx}`}
+            className="rounded-[4px] border border-[#E6E0DA] bg-[#FFFEFA] p-4 sm:p-5"
+          >
+            <h4 className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-[#C8321D]">
+              {section.heading}
+            </h4>
+            <p className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#30231E]">
+              {section.content}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {result.shloka && (
+        <div className="mt-5 rounded-[4px] border border-[#D9A94F]/40 bg-[#FFFBF0] px-5 py-4">
+          <div className="mb-2 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B8860B]">
+            ॥ Sanskrit Verse ॥
+          </div>
+          <p className="whitespace-pre-wrap text-center font-sans text-sm leading-loose text-[#30231E]">
+            {result.shloka}
+          </p>
+          {result.source && (
+            <p className="mt-3 text-center text-xs text-[#8E8682]">
+              <span className="font-semibold text-[#6B5A4E]">Source:</span>{" "}
+              {result.source}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PredictionForm() {
   const [values, setValues] = React.useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = React.useState<FormErrors>({});
@@ -158,12 +210,8 @@ export function PredictionForm() {
   const [consultationSecond, setConsultationSecond] = React.useState("");
   const [consultationError, setConsultationError] = React.useState<string | null>(null);
 
-  const [predictResult, setPredictResult] = React.useState<PredictApiResponse | null>(null);
-  const [fullReportResult, setFullReportResult] = React.useState<FullReportApiResponse | null>(null);
-  const [submittedQuestions, setSubmittedQuestions] = React.useState<{
-    q1: string;
-    q2: string;
-  }>({ q1: "", q2: "" });
+  const [predictResult, setPredictResult] =
+    React.useState<FocusedPredictApiResponse | null>(null);
   const [followUpQ2, setFollowUpQ2] = React.useState("");
   const [followUpLoading, setFollowUpLoading] = React.useState(false);
   const [followUpError, setFollowUpError] = React.useState<string | null>(null);
@@ -202,12 +250,8 @@ export function PredictionForm() {
     setConsultationError(null);
     setStatus(null);
     setConsultationStep(1);
-    setConsultationFirst(
-      "What are my marriage prospects and the nature of my future partner?"
-    );
-    setConsultationSecond(
-      "What is the trajectory of my professional career in the coming years?"
-    );
+    setConsultationFirst("What are my marriage prospects?");
+    setConsultationSecond("");
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -236,68 +280,50 @@ export function PredictionForm() {
     }
 
     setPredictResult(null);
-    setFullReportResult(null);
     setShowVedhaSources(false);
     setFollowUpQ2("");
     setFollowUpError(null);
     setLoading(true);
     setStatus(
-      "Casting your sidereal birth chart and retrieving interpretations from imported PDF Jyotiṣa books..."
+      "Analyzing your sidereal birth chart and retrieving scripture passages for your question..."
     );
 
-    const payloadBase = {
-      name: values.name.trim(),
-      gender: values.gender,
-      email: values.email.trim() || null,
-      dob: values.dateOfBirth,
-      tob:
-        values.timeOfBirth.length === 5
-          ? `${values.timeOfBirth}:00`
-          : values.timeOfBirth,
-      place: values.placeOfBirth.trim(),
-      chartStyle: values.chartStyle,
-    };
-
     try {
-      const [predictRes, fullRes] = await Promise.all([
-        fetch("/api/astrology/predict", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...payloadBase,
-            firstQuery: q1,
-            secondQuery: q2,
-            mode: "referenced",
-          }),
+      const res = await fetch("/api/astrology/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: values.name.trim(),
+          gender: values.gender,
+          email: values.email.trim() || null,
+          dob: values.dateOfBirth,
+          tob:
+            values.timeOfBirth.length === 5
+              ? `${values.timeOfBirth}:00`
+              : values.timeOfBirth,
+          place: values.placeOfBirth.trim(),
+          chartStyle: values.chartStyle,
+          firstQuery: q1,
+          secondQuery: q2,
+          mode: "focused",
         }),
-        fetch("/api/astrology/full-report", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payloadBase),
-        }),
-      ]);
+      });
 
-      const predictData = (await predictRes.json()) as PredictApiResponse;
-      if (!predictRes.ok || !predictData.success) {
+      const data = (await res.json()) as FocusedPredictApiResponse;
+      if (!res.ok || !data.success || !data.focused) {
         throw new Error(
-          predictData.error || `Prediction request failed (${predictRes.status})`
+          data.error || `Prediction request failed (${res.status})`
         );
       }
 
-      const fullData = (await fullRes.json()) as FullReportApiResponse;
-      if (!fullRes.ok || !fullData.success) {
-        throw new Error(
-          fullData.error || `Full chart report failed (${fullRes.status})`
-        );
-      }
-
-      setSubmittedQuestions({ q1, q2 });
-      setPredictResult(predictData);
-      setFullReportResult(fullData);
+      setPredictResult(data);
       setStatus(null);
       setTimeout(
         () =>
-          resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          resultsRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          }),
         100
       );
     } catch (error: unknown) {
@@ -337,21 +363,26 @@ export function PredictionForm() {
           place: values.placeOfBirth.trim(),
           firstQuery: q2,
           secondQuery: "",
-          mode: "referenced",
+          mode: "focused",
         }),
       });
 
-      const data = (await res.json()) as PredictApiResponse;
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || `Prediction request failed (${res.status})`);
+      const data = (await res.json()) as FocusedPredictApiResponse;
+      if (!res.ok || !data.success || !data.focused) {
+        throw new Error(
+          data.error || `Prediction request failed (${res.status})`
+        );
       }
 
-      setSubmittedQuestions((prev) => ({ ...prev, q2 }));
+      const answer2 = data.focused.answer1;
       setPredictResult((prev) =>
-        prev
+        prev && prev.focused
           ? {
               ...prev,
-              answer2: data.answer1,
+              focused: {
+                ...prev.focused,
+                answer2,
+              },
               sources: mergeUniqueSources(
                 prev.sources ?? [],
                 data.sources ?? []
@@ -388,11 +419,9 @@ export function PredictionForm() {
     setConsultationStep(1);
   };
 
-  const astro = fullReportResult?.astrologyData;
-  const report = fullReportResult?.report;
+  const astro = predictResult?.astrologyData;
+  const focused = predictResult?.focused;
   const sources = predictResult?.sources ?? [];
-  const a1 = predictResult?.answer1 ? parseAnswerBlock(predictResult.answer1) : null;
-  const a2 = predictResult?.answer2 ? parseAnswerBlock(predictResult.answer2) : null;
   const cityShort = astro ? astro.native.place.split(",")[0].trim() : "";
 
   return (
@@ -632,7 +661,7 @@ export function PredictionForm() {
               }}
               placeholder={
                 consultationStep === 1
-                  ? "e.g. What are my marriage prospects and the nature of my future partner?"
+                  ? "e.g. What are my marriage prospects?"
                   : "e.g. What is the trajectory of my professional career in the coming years?"
               }
               className={`${TEXTAREA_CLASS} ${
@@ -683,45 +712,37 @@ export function PredictionForm() {
         )}
       </form>
 
-      {predictResult && astro && report && (
+      {focused && astro && (
         <div
           ref={resultsRef}
           aria-live="polite"
           className="mt-10 space-y-10"
         >
-          {/* 1. Vedha Consultation Answers + Retrieved Book Sources */}
+          {/* 1. Query-Filtered Reading + Retrieved Book Sources */}
           <div className="prediction-result-card rounded-[4px] border border-[#D8E5D9] border-t-2 border-t-[#C8321D] bg-white px-5 py-7 shadow-[0_10px_30px_-20px_rgba(48,35,30,0.28)] sm:px-6 sm:py-8">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEAE6] pb-3">
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C8321D]">
-                Vedha Reading
+                Query-Focused Reading
               </span>
               <span className="text-[10px] text-[#8E8682]">
-                Chart-grounded · {a2 ? "Consultation complete (2 / 2)" : "Question 1 of 2"}
+                Chart-grounded ·{" "}
+                {focused.answer2
+                  ? "Consultation complete (2 / 2)"
+                  : "Question 1 of 2"}
               </span>
             </div>
 
-            <div className="space-y-6">
-              {a1 && (
-                <VedhaAnswerCard
-                  index={1}
-                  question={submittedQuestions.q1}
-                  parsed={a1}
-                />
-              )}
-              {a2 && (
+            <div className="space-y-8">
+              <FocusedAnswerBlock index={1} result={focused.answer1} />
+              {focused.answer2 && (
                 <>
                   <div className="h-px bg-[#EFEAE6]" />
-                  <VedhaAnswerCard
-                    index={2}
-                    question={submittedQuestions.q2}
-                    parsed={a2}
-                  />
+                  <FocusedAnswerBlock index={2} result={focused.answer2} />
                 </>
               )}
             </div>
 
-            {/* Inline Question 2 prompt if only Question 1 was asked */}
-            {!a2 && (
+            {!focused.answer2 && (
               <div className="mt-6 border-t border-[#EFEAE6] pt-5">
                 <form noValidate onSubmit={handleFollowUpQ2Submit}>
                   <label htmlFor="prediction-followup-q2" className={LABEL_CLASS}>
@@ -800,13 +821,10 @@ export function PredictionForm() {
             )}
           </div>
 
-          {/* 2. Chart Summary & Sidereal Charts (D1 & D9) */}
+          {/* 2. Verified Birth Chart Reference (D1 & D9) */}
           <section className="border-t border-[#EFEAE6] pt-8">
-            <p className="text-sm font-medium text-[#C8321D]">
-              Dear {astro.native.firstName},
-            </p>
-            <h2 className="mt-3 text-base font-bold uppercase tracking-[0.06em] text-[#C8321D] sm:text-lg">
-              CHART SUMMARY OF {astro.native.name.toUpperCase()}
+            <h2 className="text-base font-bold uppercase tracking-[0.06em] text-[#C8321D] sm:text-lg">
+              VERIFIED BIRTH CHART ({astro.native.name.toUpperCase()})
             </h2>
             <p className="mt-1.5 text-xs text-[#6B5A4E]">
               {formatDisplayDate(astro.native.dob)}, {astro.native.tob.slice(0, 5)} local time,{" "}
@@ -869,41 +887,6 @@ export function PredictionForm() {
                 />
               </div>
             </div>
-          </section>
-
-          {/* 3. Vedic Horoscope Predictions (RAG Evidence Blocks) */}
-          <section className="border-t border-[#EFEAE6] pt-8">
-            <h3 className="text-sm font-bold uppercase tracking-[0.08em] text-[#C8321D]">
-              VEDIC HOROSCOPE PREDICTIONS
-            </h3>
-            <RagEvidenceBlock
-              section={report.vedicPredictions.overview}
-              title="Chart Overview"
-            />
-            <RagEvidenceBlock
-              section={report.vedicPredictions.lagnaPersonality}
-              title="Lagna & Personality"
-            />
-            <RagEvidenceBlock
-              section={report.vedicPredictions.careerKarma}
-              title="Career & Karma (10th / 11th Bhāva)"
-            />
-            <RagEvidenceBlock
-              section={report.vedicPredictions.marriageRelationships}
-              title="Marriage & Relationships (7th Bhāva / Upapada)"
-            />
-            <RagEvidenceBlock
-              section={report.vedicPredictions.wealthFortune}
-              title="Wealth, Dharma & Fortune"
-            />
-            <RagEvidenceBlock
-              section={report.dashaBhukti}
-              title="Daśā-Bhukti & Transits"
-            />
-            <RagEvidenceBlock
-              section={report.doshas}
-              title="Doṣas & Remedial Insights"
-            />
           </section>
         </div>
       )}
