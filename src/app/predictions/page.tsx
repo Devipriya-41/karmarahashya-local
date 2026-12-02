@@ -10,7 +10,6 @@ export const metadata: Metadata = {
     "Enter your birth details for a scripturally grounded Vedic reading.",
 };
 
-
 export default function PredictionsPage() {
   return (
     <section className="w-full bg-[#FFFEFA] px-4 py-10 sm:px-6 sm:py-12">
